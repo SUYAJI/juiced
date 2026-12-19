@@ -27,7 +27,13 @@ export function roundedRectShape(
   return s
 }
 
-export function roundedRectPath(w: number, h: number, r: number, cx = 0, cy = 0): THREE.Path {
+export function roundedRectPath(
+  w: number,
+  h: number,
+  r: number,
+  cx = 0,
+  cy = 0,
+): THREE.Path {
   const p = new THREE.Path()
   const l = cx - w / 2
   const rt = cx + w / 2
@@ -45,12 +51,26 @@ export function roundedRectPath(w: number, h: number, r: number, cx = 0, cy = 0)
   return p
 }
 
-const BEVEL = { bevelEnabled: true, bevelThickness: 0.16, bevelSize: 0.16, bevelSegments: 5, curveSegments: 24 }
+const BEVEL = {
+  bevelEnabled: true,
+  bevelThickness: 0.16,
+  bevelSize: 0.16,
+  bevelSegments: 5,
+  curveSegments: 24,
+}
 
 /** Front half of the shell: solid, z from 0 to BODY.d/2. */
 export function frontShellGeometry(): THREE.ExtrudeGeometry {
-  const shape = roundedRectShape(BODY.w - 0.32, BODY.h - 0.32, CORNER_TOP, CORNER_BOTTOM)
-  const g = new THREE.ExtrudeGeometry(shape, { depth: BODY.d / 2 - 0.32, ...BEVEL })
+  const shape = roundedRectShape(
+    BODY.w - 0.32,
+    BODY.h - 0.32,
+    CORNER_TOP,
+    CORNER_BOTTOM,
+  )
+  const g = new THREE.ExtrudeGeometry(shape, {
+    depth: BODY.d / 2 - 0.32,
+    ...BEVEL,
+  })
   g.translate(0, 0, 0.16)
   return g
 }
@@ -103,7 +123,15 @@ export function backShellGeometry(): THREE.ExtrudeGeometry {
 }
 
 /** Flat plate with a rectangular hole, for the screen bezel. */
-export function bezelGeometry(w: number, h: number, r: number, holeW: number, holeH: number, holeY: number, depth: number) {
+export function bezelGeometry(
+  w: number,
+  h: number,
+  r: number,
+  holeW: number,
+  holeH: number,
+  holeY: number,
+  depth: number,
+) {
   const shape = roundedRectShape(w, h, r, r)
   shape.holes.push(roundedRectPath(holeW, holeH, 0.06, 0, holeY))
   const g = new THREE.ExtrudeGeometry(shape, {

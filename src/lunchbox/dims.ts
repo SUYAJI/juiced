@@ -1,6 +1,6 @@
-// The lunchbox, in centimetres. A small soft-sided 1990s lunch bag,
+// The lunchbox, in centimeters. A small soft-sided 1990s lunch bag,
 // about 24 x 16 x 16.5 cm, measured against the hand in the photos.
-// Origin is the centre of the bottom face; +y up, +z is the front
+// Origin is the center of the bottom face; +y up, +z is the front
 // (SKYLER), +x the MY MOM 97' end, -x the THIS IS ME! end, -z the back
 // (SKY'S LUNCH BOX), where the fabric acts as the hinge.
 //
@@ -32,7 +32,13 @@ export const OPEN_ANGLE = 2.45
 export const BEND = 4.2
 
 /** Flat zippered pocket on the front of the bottom compartment. */
-export const POCKET = { zipY: LB.ZIP_Y - 1.7, x0: -9.2, x1: 8.4, bottom: 1.6, puff: 0.35 }
+export const POCKET = {
+  zipY: LB.ZIP_Y - 1.7,
+  x0: -9.2,
+  x1: 8.4,
+  bottom: 1.6,
+  puff: 0.35,
+}
 
 /** Handle anchors on the top of the cap, along x. */
 export const HANDLE = { x: 6.2, rise: 3.8, width: 3.1, thick: 0.95 }

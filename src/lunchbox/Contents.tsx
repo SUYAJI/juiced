@@ -31,8 +31,13 @@ function sandwichGeometry(): THREE.BufferGeometry {
     if (n.lengthSq() > 1e-6) v.copy(inner).addScaledVector(n.normalize(), r)
     // the filling domes the top a little; paper crinkles everywhere
     if (uy > 0) v.y += 0.35 * (1 - ux * ux) * (1 - uz * uz)
-    const crinkle = 0.09 * vnoise(v.x * 1.7, v.y * 1.7, v.z * 1.7) + 0.05 * vnoise(v.x * 4.1 + 3, v.y * 4.1, v.z * 4.1)
-    v.addScaledVector(n.lengthSq() > 1e-6 ? n : new THREE.Vector3(0, Math.sign(uy) || 1, 0), crinkle)
+    const crinkle =
+      0.09 * vnoise(v.x * 1.7, v.y * 1.7, v.z * 1.7) +
+      0.05 * vnoise(v.x * 4.1 + 3, v.y * 4.1, v.z * 4.1)
+    v.addScaledVector(
+      n.lengthSq() > 1e-6 ? n : new THREE.Vector3(0, Math.sign(uy) || 1, 0),
+      crinkle,
+    )
     // fold ridge along the top where the paper is brought together
     if (uy > 0.6) v.y += 0.22 * Math.exp(-((v.z / 0.5) ** 2))
     p.setXYZ(i, v.x, v.y, v.z)
@@ -61,7 +66,12 @@ export function Contents() {
       sheenColor: new THREE.Color('#ffffff'),
       side: THREE.DoubleSide,
     })
-    const tape = new THREE.MeshStandardMaterial({ color: '#f4efe2', roughness: 0.35, transparent: true, opacity: 0.85 })
+    const tape = new THREE.MeshStandardMaterial({
+      color: '#f4efe2',
+      roughness: 0.35,
+      transparent: true,
+      opacity: 0.85,
+    })
     return { paper, tape, sandwich: sandwichGeometry(), flap: flapGeometry() }
   }, [])
 
@@ -78,10 +88,29 @@ export function Contents() {
   const S = SANDWICH
   return (
     <group position={[S.x, FLOOR + S.h / 2, S.z]} rotation={[0, S.yaw, 0]}>
-      <mesh geometry={parts.sandwich} material={parts.paper} castShadow receiveShadow />
-      <mesh geometry={parts.flap} material={parts.paper} position={[S.w / 2 + 0.05, -S.h / 2 + 0.1, 0]} rotation={[0, Math.PI / 2, 0]} />
-      <mesh geometry={parts.flap} material={parts.paper} position={[-S.w / 2 - 0.05, -S.h / 2 + 0.1, 0]} rotation={[0, -Math.PI / 2, 0]} />
-      <mesh position={[S.w / 2 - 1.2, S.h / 2 + 0.36, 0]} rotation={[0, 0, -0.05]} material={parts.tape}>
+      <mesh
+        geometry={parts.sandwich}
+        material={parts.paper}
+        castShadow
+        receiveShadow
+      />
+      <mesh
+        geometry={parts.flap}
+        material={parts.paper}
+        position={[S.w / 2 + 0.05, -S.h / 2 + 0.1, 0]}
+        rotation={[0, Math.PI / 2, 0]}
+      />
+      <mesh
+        geometry={parts.flap}
+        material={parts.paper}
+        position={[-S.w / 2 - 0.05, -S.h / 2 + 0.1, 0]}
+        rotation={[0, -Math.PI / 2, 0]}
+      />
+      <mesh
+        position={[S.w / 2 - 1.2, S.h / 2 + 0.36, 0]}
+        rotation={[0, 0, -0.05]}
+        material={parts.tape}
+      >
         <boxGeometry args={[1.0, 0.03, 3.4]} />
       </mesh>
     </group>

@@ -1,7 +1,15 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { useFrame, type ThreeEvent } from '@react-three/fiber'
 import * as THREE from 'three'
-import { BOX_POS, BOX_QUAT, PLAY_POS, PLAY_QUAT, clamp01, easeInOut, type SceneAnim } from './anim'
+import {
+  BOX_POS,
+  BOX_QUAT,
+  PLAY_POS,
+  PLAY_QUAT,
+  clamp01,
+  easeInOut,
+  type SceneAnim,
+} from './anim'
 import type { ExperienceStore } from './store'
 
 interface Props {
@@ -67,7 +75,9 @@ export function DeviceCarrier({ exp, anim, onPick, children }: Props) {
     q.current.copy(BOX_QUAT).slerp(PLAY_QUAT, r)
     if (k === 0) {
       // resting in the tray; lifts a touch on hover, and breathes very slightly
-      p.current.y += 0.7 * anim.hoverDevice + 0.05 * anim.idle * Math.sin(clock.elapsedTime * 1.6)
+      p.current.y +=
+        0.7 * anim.hoverDevice +
+        0.05 * anim.idle * Math.sin(clock.elapsedTime * 1.6)
     }
     grp.position.copy(p.current)
     grp.quaternion.copy(q.current)

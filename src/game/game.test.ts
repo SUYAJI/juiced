@@ -8,15 +8,34 @@ import { emptySequence, simulateRun } from './logic'
 import { GameStore } from './store'
 
 /** The tune the README and the hints describe: G on step 2, C on 5, E on 7. */
-const SOLUTION: Action[] = ['right', 'up', 'up', 'a', 'right', 'right', 'right', 'down', 'down', 'down', 'a', 'right', 'right', 'up', 'up', 'a']
+const SOLUTION: Action[] = [
+  'right',
+  'up',
+  'up',
+  'a',
+  'right',
+  'right',
+  'right',
+  'down',
+  'down',
+  'down',
+  'a',
+  'right',
+  'right',
+  'up',
+  'up',
+  'a',
+]
 
 /** A stand-in for the Tone.js engine that records calls and runs the clock by hand. */
 function fakeEngine() {
   let onStep: ((step: number, time: number) => void) | null = null
   const calls: string[] = []
-  const rec = (name: string) => (...args: unknown[]) => {
-    calls.push(args.length ? `${name}:${args[0]}` : name)
-  }
+  const rec =
+    (name: string) =>
+    (...args: unknown[]) => {
+      calls.push(args.length ? `${name}:${args[0]}` : name)
+    }
   const engine = {
     isStarted: true,
     stepSeconds: 0.3,
@@ -79,7 +98,17 @@ describe('tactile sound', () => {
   it('every button clicks, even with the power off, without changing the game', () => {
     const { store, controller, calls } = setup('off')
     const before = store.get()
-    for (const a of ['up', 'down', 'left', 'right', 'a', 'b', 'start', 'select'] as Action[]) controller.dispatch(a)
+    for (const a of [
+      'up',
+      'down',
+      'left',
+      'right',
+      'a',
+      'b',
+      'start',
+      'select',
+    ] as Action[])
+      controller.dispatch(a)
     expect(calls.filter((c) => c.startsWith('press:'))).toEqual([
       'press:up',
       'press:down',

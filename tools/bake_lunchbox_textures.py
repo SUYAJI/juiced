@@ -1,10 +1,10 @@
-# Bakes the lunchbox panel colour maps: mustard fabric with low-frequency
+# Bakes the lunchbox panel color maps: mustard fabric with low-frequency
 # mottling, a faint ripstop grid, age grime, and the handwriting decals cut
 # from the photos (tools/extract_lunchbox_decals.py) placed where they sit on
 # the real lunchbox. Run from the project root:
 #   python3 tools/bake_lunchbox_textures.py
 #
-# Panel coordinates are centimetres seen from outside, x to the right and
+# Panel coordinates are centimeters seen from outside, x to the right and
 # y down from the top edge of the panel. Dimensions match src/lunchbox/dims.ts.
 
 import cv2
@@ -20,7 +20,7 @@ rng = np.random.default_rng(1997)
 
 
 def noise(w, h, sigma, seed):
-    # smooth float noise, reflected at the borders (no bright edge artefacts)
+    # smooth float noise, reflected at the borders (no bright edge artifacts)
     r = np.random.default_rng(seed).random((h, w)).astype(np.float32)
     k = int(sigma * 6) | 1
     a = cv2.GaussianBlur(r, (k, k), sigma, borderType=cv2.BORDER_REFLECT)

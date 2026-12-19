@@ -40,8 +40,24 @@ export interface Durations {
   putBack: number
 }
 
-export const NORMAL: Durations = { unzip: 1.5, lidDelay: 1.3, lidOpen: 1.35, lidClose: 0.95, zipUp: 1.2, pickUp: 1.7, putBack: 1.45 }
-export const REDUCED: Durations = { unzip: 0.3, lidDelay: 0.25, lidOpen: 0.3, lidClose: 0.25, zipUp: 0.3, pickUp: 0.45, putBack: 0.4 }
+export const NORMAL: Durations = {
+  unzip: 1.5,
+  lidDelay: 1.3,
+  lidOpen: 1.35,
+  lidClose: 0.95,
+  zipUp: 1.2,
+  pickUp: 1.7,
+  putBack: 1.45,
+}
+export const REDUCED: Durations = {
+  unzip: 0.3,
+  lidDelay: 0.25,
+  lidOpen: 0.3,
+  lidClose: 0.25,
+  zipUp: 0.3,
+  pickUp: 0.45,
+  putBack: 0.4,
+}
 
 export function transitionLength(state: ExperienceState, d: Durations): number {
   switch (state) {
@@ -107,7 +123,8 @@ export class ExperienceStore {
   tick(now: number): void {
     const next = NEXT[this.snap.state]
     if (!next) return
-    if (this.elapsed(now) >= transitionLength(this.snap.state, this.durations)) this.go(next)
+    if (this.elapsed(now) >= transitionLength(this.snap.state, this.durations))
+      this.go(next)
   }
 
   open(): boolean {

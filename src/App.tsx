@@ -3,12 +3,25 @@ import { dismissBoot } from './boot'
 import ExperienceApp from './ExperienceApp'
 import FlatApp from './FlatApp'
 
-class SceneFallback extends Component<{ children: ReactNode }, { failed: boolean }> {
+class SceneFallback extends Component<
+  { children: ReactNode },
+  { failed: boolean }
+> {
   state = { failed: false }
-  static getDerivedStateFromError() { return { failed: true } }
-  componentDidCatch() { dismissBoot() }
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+  componentDidCatch() {
+    dismissBoot()
+  }
   render() {
-    if (this.state.failed) return <main><p>The 3D lunchbox could not load.</p><a href="#flat">Play the 2D puzzle</a></main>
+    if (this.state.failed)
+      return (
+        <main>
+          <p>The 3D lunchbox could not load.</p>
+          <a href="#flat">Play the 2D puzzle</a>
+        </main>
+      )
     return this.props.children
   }
 }
@@ -31,5 +44,12 @@ export default function App() {
     if (hash === '#flat') dismissBoot()
   }, [hash])
   if (hash === '#flat') return <FlatApp key="flat" />
-  return <SceneFallback><ExperienceApp key={hash === '#handheld' ? 'in-hand' : 'intro'} startInHand={hash === '#handheld'} /></SceneFallback>
+  return (
+    <SceneFallback>
+      <ExperienceApp
+        key={hash === '#handheld' ? 'in-hand' : 'intro'}
+        startInHand={hash === '#handheld'}
+      />
+    </SceneFallback>
+  )
 }

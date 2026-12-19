@@ -86,7 +86,11 @@ export class AudioEngine {
 
     // Tactile layer, kept well under the music.
     const fx = new Tone.Volume(-4).connect(master)
-    this.tickBand = new Tone.Filter({ type: 'bandpass', frequency: 3200, Q: 1.6 }).connect(fx)
+    this.tickBand = new Tone.Filter({
+      type: 'bandpass',
+      frequency: 3200,
+      Q: 1.6,
+    }).connect(fx)
     this.tick = new Tone.NoiseSynth({
       noise: { type: 'white' },
       envelope: { attack: 0.001, decay: 0.016, sustain: 0, release: 0.008 },
@@ -98,7 +102,11 @@ export class AudioEngine {
       envelope: { attack: 0.001, decay: 0.07, sustain: 0, release: 0.02 },
     }).connect(fx)
     this.thump.volume.value = -14
-    this.slideBand = new Tone.Filter({ type: 'bandpass', frequency: 1200, Q: 0.9 }).connect(fx)
+    this.slideBand = new Tone.Filter({
+      type: 'bandpass',
+      frequency: 1200,
+      Q: 0.9,
+    }).connect(fx)
     this.slide = new Tone.NoiseSynth({
       noise: { type: 'pink' },
       envelope: { attack: 0.02, decay: 0.08, sustain: 0.5, release: 0.05 },
@@ -109,7 +117,11 @@ export class AudioEngine {
       envelope: { attack: 0.001, decay: 0.05, sustain: 0.1, release: 0.03 },
     }).connect(fx)
     this.chirp.volume.value = -24
-    const teethBand = new Tone.Filter({ type: 'bandpass', frequency: 4300, Q: 2.5 }).connect(fx)
+    const teethBand = new Tone.Filter({
+      type: 'bandpass',
+      frequency: 4300,
+      Q: 2.5,
+    }).connect(fx)
     this.teeth = new Tone.NoiseSynth({
       noise: { type: 'white' },
       envelope: { attack: 0.001, decay: 0.009, sustain: 0, release: 0.005 },
@@ -184,8 +196,16 @@ export class AudioEngine {
 
   pickup(lane: Lane, time: number): void {
     const base = Tone.Frequency(PITCHES[lane])
-    this.blip.triggerAttackRelease(base.transpose(12).toNote(), '32n', time + 0.02)
-    this.blip.triggerAttackRelease(base.transpose(19).toNote(), '32n', time + 0.09)
+    this.blip.triggerAttackRelease(
+      base.transpose(12).toNote(),
+      '32n',
+      time + 0.02,
+    )
+    this.blip.triggerAttackRelease(
+      base.transpose(19).toNote(),
+      '32n',
+      time + 0.09,
+    )
   }
 
   fanfare(time: number): void {
@@ -209,7 +229,10 @@ export class AudioEngine {
 
   /** Next safe start time for a monophonic voice (strictly increasing). */
   private at(voice: object, offset = 0, gap = 0.012): number {
-    const t = Math.max(Tone.now() + 0.004 + offset, (this.last.get(voice) ?? 0) + gap)
+    const t = Math.max(
+      Tone.now() + 0.004 + offset,
+      (this.last.get(voice) ?? 0) + gap,
+    )
     this.last.set(voice, t)
     return t
   }
@@ -223,10 +246,21 @@ export class AudioEngine {
 
   private body(freq: number, vel: number, offset = 0): void {
     const t = this.at(this.thump, offset)
-    this.thump.triggerAttackRelease(freq * rand(0.96, 1.04), 0.05, t, vel * rand(0.85, 1))
+    this.thump.triggerAttackRelease(
+      freq * rand(0.96, 1.04),
+      0.05,
+      t,
+      vel * rand(0.85, 1),
+    )
   }
 
-  private scrape(from: number, to: number, length: number, vel: number, offset = 0): void {
+  private scrape(
+    from: number,
+    to: number,
+    length: number,
+    vel: number,
+    offset = 0,
+  ): void {
     const t = this.at(this.slide, offset, length + 0.02)
     this.slideBand.frequency.setValueAtTime(from, t)
     this.slideBand.frequency.exponentialRampToValueAtTime(to, t + length)
@@ -326,7 +360,9 @@ export class AudioEngine {
     for (let i = 0; i < n; i++) {
       // ease in-out spacing: slower at the ends, fastest in the middle
       const u = i / n
-      const ti = start + duration * (u - Math.sin(2 * Math.PI * u) / (2 * Math.PI) * 0.6)
+      const ti =
+        start +
+        duration * (u - (Math.sin(2 * Math.PI * u) / (2 * Math.PI)) * 0.6)
       t = Math.max(t + 0.006, ti)
       this.teeth.triggerAttackRelease(0.006, t, rand(0.45, 1))
     }
@@ -364,7 +400,11 @@ export class AudioEngine {
   uiPlace(lane: Lane): void {
     if (!this.started) return
     const t = Tone.now()
-    this.ui.triggerAttackRelease(Tone.Frequency(PITCHES[lane]).transpose(12).toNote(), '32n', t)
+    this.ui.triggerAttackRelease(
+      Tone.Frequency(PITCHES[lane]).transpose(12).toNote(),
+      '32n',
+      t,
+    )
   }
 
   uiRemove(): void {

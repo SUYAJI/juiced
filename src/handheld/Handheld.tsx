@@ -7,7 +7,7 @@ import { Screen } from './Screen'
 import { Shell } from './Shell'
 import { Stickers } from './Stickers'
 
-/** The whole device, centred on the origin, front facing +z. */
+/** The whole device, centered on the origin, front facing +z. */
 export function Handheld() {
   return (
     <group>

@@ -21,7 +21,8 @@ export function Cartridge() {
     const grp = g.current
     if (!grp) return
     const out = parts.get().cart
-    k.current += ((out ? 1 : 0) - k.current) * (1 - Math.exp(-8 * Math.min(dt, 0.1)))
+    k.current +=
+      ((out ? 1 : 0) - k.current) * (1 - Math.exp(-8 * Math.min(dt, 0.1)))
     const e = k.current
     // slides straight up out of the slot, then tips back a little
     grp.position.set(0, 3.1 * e, 0.5 * e)
@@ -36,7 +37,8 @@ export function Cartridge() {
     e.stopPropagation()
     const nowOut = parts.toggleCart()
     sfx(nowOut ? 'cartOut' : 'cartIn')
-    if (nowOut) parts.spawn({ origin: [0, TOP_Y - 0.2, 0], side: 'back', count: 9 })
+    if (nowOut)
+      parts.spawn({ origin: [0, TOP_Y - 0.2, 0], side: 'back', count: 9 })
   }
 
   const label = useMemo(() => cartLabelTexture(), [])
@@ -71,16 +73,29 @@ export function Cartridge() {
       onPointerOver={() => usable() && (document.body.style.cursor = 'pointer')}
       onPointerOut={() => isActive() && (document.body.style.cursor = 'auto')}
     >
-      <RoundedBox args={[CART.w, h, CART.d]} radius={0.12} smoothness={3} position={[0, cy, cz]}>
+      <RoundedBox
+        args={[CART.w, h, CART.d]}
+        radius={0.12}
+        smoothness={3}
+        position={[0, cy, cz]}
+      >
         <meshStandardMaterial color={CART_COLOR} roughness={0.72} />
       </RoundedBox>
 
       {/* Rumble bulge on the back, filling the window */}
-      <RoundedBox args={[CART_BULGE.w, bh, CART_BULGE.d + 0.1]} radius={0.22} smoothness={4} position={[0, by, bz]}>
+      <RoundedBox
+        args={[CART_BULGE.w, bh, CART_BULGE.d + 0.1]}
+        radius={0.22}
+        smoothness={4}
+        position={[0, by, bz]}
+      >
         <meshStandardMaterial color={BULGE_COLOR} roughness={0.55} />
       </RoundedBox>
       {/* latch notch on the bulge */}
-      <mesh position={[0, CART_BULGE.top - 0.35, bz - CART_BULGE.d / 2 - 0.051]} rotation={[0, Math.PI, 0]}>
+      <mesh
+        position={[0, CART_BULGE.top - 0.35, bz - CART_BULGE.d / 2 - 0.051]}
+        rotation={[0, Math.PI, 0]}
+      >
         <planeGeometry args={[1.0, 0.32]} />
         <meshStandardMaterial color="#141218" roughness={0.9} />
       </mesh>
@@ -98,7 +113,10 @@ export function Cartridge() {
       </mesh>
       {/* Grip ridges along the top edge, front side */}
       {[0, 1, 2].map((i) => (
-        <mesh key={i} position={[0, CART.top - 0.25 - i * 0.16, cz + CART.d / 2 + 0.003]}>
+        <mesh
+          key={i}
+          position={[0, CART.top - 0.25 - i * 0.16, cz + CART.d / 2 + 0.003]}
+        >
           <planeGeometry args={[CART.w - 0.8, 0.05]} />
           <meshStandardMaterial color="#26242c" roughness={0.9} />
         </mesh>

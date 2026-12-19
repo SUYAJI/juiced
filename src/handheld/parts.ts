@@ -4,7 +4,7 @@ import { useSyncExternalStore } from 'react'
 export type Side = 'front' | 'back'
 
 export interface SpawnRequest {
-  /** Where they come out, in the device's own centimetre coordinates. */
+  /** Where they come out, in the device's own centimeter coordinates. */
   origin: [number, number, number]
   side: Side
   count: number

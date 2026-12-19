@@ -23,7 +23,8 @@ export interface Limits {
 
 const t = Math.tan(THREE.MathUtils.degToRad(FOV / 2))
 /** Distance at which a half-height / half-width box fills the frame. */
-export const fit = (halfH: number, halfW: number, aspect: number) => Math.max(halfH / t, halfW / (t * aspect))
+export const fit = (halfH: number, halfW: number, aspect: number) =>
+  Math.max(halfH / t, halfW / (t * aspect))
 
 export type ViewName = 'closed' | 'open' | 'play'
 
@@ -49,12 +50,27 @@ export function view(name: ViewName, aspect: number): View {
   switch (name) {
     case 'closed':
       // three-quarter from the front right: the front and the MY MOM end
-      return { target: new THREE.Vector3(0, 8, 0), radius: fit(17.5, 17.5, aspect), polar: 1.12, azimuth: 0.45 }
+      return {
+        target: new THREE.Vector3(0, 8, 0),
+        radius: fit(17.5, 17.5, aspect),
+        polar: 1.12,
+        azimuth: 0.45,
+      }
     case 'open':
       // higher, to look into the tray with the upper section folded back
-      return { target: new THREE.Vector3(0, 6.5, -4.5), radius: fit(19, 18, aspect), polar: 0.72, azimuth: 0.2 }
+      return {
+        target: new THREE.Vector3(0, 6.5, -4.5),
+        radius: fit(19, 18, aspect),
+        polar: 0.72,
+        azimuth: 0.2,
+      }
     case 'play':
-      return { target: PLAY_POS.clone().add(new THREE.Vector3(0, 0.75, 0)), radius: fit(9.9, 5.3, aspect), polar: PLAY_POLAR, azimuth: 0 }
+      return {
+        target: PLAY_POS.clone().add(new THREE.Vector3(0, 0.75, 0)),
+        radius: fit(9.9, 5.3, aspect),
+        polar: PLAY_POLAR,
+        azimuth: 0,
+      }
   }
 }
 

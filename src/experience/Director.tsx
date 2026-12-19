@@ -4,7 +4,14 @@ import * as THREE from 'three'
 import { OPEN_ANGLE } from '../lunchbox/dims'
 import { clamp01, easeInOut, easeOut, settle, type SceneAnim } from './anim'
 import { STEADY, transitionLength, type ExperienceStore } from './store'
-import { limits, placeCamera, view, viewNameFor, type View, type ViewName } from './views'
+import {
+  limits,
+  placeCamera,
+  view,
+  viewNameFor,
+  type View,
+  type ViewName,
+} from './views'
 
 type Controls = {
   enabled: boolean
@@ -34,7 +41,13 @@ interface Tween {
  *    spherical coordinates around a moving target, so it arcs instead of
  *    cutting through the bag), and sets orbit limits in steady states.
  */
-export function Director({ exp, anim }: { exp: ExperienceStore; anim: SceneAnim }) {
+export function Director({
+  exp,
+  anim,
+}: {
+  exp: ExperienceStore
+  anim: SceneAnim
+}) {
   const { camera, size, gl } = useThree()
   const controls = useThree((s) => s.controls) as unknown as Controls | null
   const last = useRef<{ state: string; since: number } | null>(null)
@@ -69,7 +82,8 @@ export function Director({ exp, anim }: { exp: ExperienceStore; anim: SceneAnim 
         unzip = easeInOut(clamp01(t / d.unzip))
         const k = clamp01((t - d.lidDelay) / d.lidOpen)
         const shape = anim.idle ? settle(k) : easeOut(k)
-        theta = t < d.lidDelay ? 0.06 * unzip : 0.06 + (OPEN_ANGLE - 0.06) * shape
+        theta =
+          t < d.lidDelay ? 0.06 * unzip : 0.06 + (OPEN_ANGLE - 0.06) * shape
         break
       }
       case 'lunchboxClosing': {
@@ -90,14 +104,23 @@ export function Director({ exp, anim }: { exp: ExperienceStore; anim: SceneAnim 
     anim.vel = anim.vel + (vel - anim.vel) * 0.35
     anim.open = theta / OPEN_ANGLE
     const ease = 1 - Math.exp(-10 * Math.min(dt, 0.1))
-    anim.hoverBox += (anim.hoverBoxTarget * (snap.state === 'lunchboxClosed' ? 1 : 0) - anim.hoverBox) * ease
-    anim.hoverDevice += (anim.hoverDeviceTarget * (snap.state === 'lunchboxOpen' ? 1 : 0) - anim.hoverDevice) * ease
+    anim.hoverBox +=
+      (anim.hoverBoxTarget * (snap.state === 'lunchboxClosed' ? 1 : 0) -
+        anim.hoverBox) *
+      ease
+    anim.hoverDevice +=
+      (anim.hoverDeviceTarget * (snap.state === 'lunchboxOpen' ? 1 : 0) -
+        anim.hoverDevice) *
+      ease
 
     if (snap.state !== 'handheldActive') gl.shadowMap.needsUpdate = true
 
     // ---- camera
     if (!controls) return
-    const changed = !last.current || last.current.state !== snap.state || last.current.since !== snap.since
+    const changed =
+      !last.current ||
+      last.current.state !== snap.state ||
+      last.current.since !== snap.since
     const sizeKey = `${size.width}x${size.height}`
     const resized = sizeKey !== lastSize.current
     lastSize.current = sizeKey
@@ -115,7 +138,9 @@ export function Director({ exp, anim }: { exp: ExperienceStore; anim: SceneAnim 
       } else if (!STEADY[snap.state]) {
         // start a camera move toward this transition's destination
         controls.enabled = false
-        const from = new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target))
+        const from = new THREE.Spherical().setFromVector3(
+          camera.position.clone().sub(controls.target),
+        )
         tween.current = {
           fromTarget: controls.target.clone(),
           from,

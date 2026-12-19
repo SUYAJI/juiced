@@ -43,15 +43,25 @@ export const PLAY_POS = new THREE.Vector3(0, 42, 10)
 export const PLAY_QUAT = new THREE.Quaternion()
 
 /** Lying face-up in the base tray, top end toward -x, slightly askew. */
-export const BOX_POS = new THREE.Vector3(DEVICE_IN_BOX.x, DEVICE_IN_BOX.y, DEVICE_IN_BOX.z)
+export const BOX_POS = new THREE.Vector3(
+  DEVICE_IN_BOX.x,
+  DEVICE_IN_BOX.y,
+  DEVICE_IN_BOX.z,
+)
 export const BOX_QUAT = new THREE.Quaternion()
   .setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 2 + DEVICE_IN_BOX.yaw)
-  .multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2))
+  .multiply(
+    new THREE.Quaternion().setFromAxisAngle(
+      new THREE.Vector3(1, 0, 0),
+      -Math.PI / 2,
+    ),
+  )
 
 // ---- easing ----------------------------------------------------------------
 
 export const clamp01 = (x: number) => Math.min(1, Math.max(0, x))
-export const easeInOut = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2)
+export const easeInOut = (x: number) =>
+  x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2
 export const easeOut = (x: number) => 1 - (1 - x) ** 3
 /** Ease out with a soft overshoot, for fabric settling. */
 export const settle = (x: number) => {

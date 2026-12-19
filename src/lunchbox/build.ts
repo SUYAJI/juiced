@@ -33,7 +33,12 @@ export interface LunchboxGeometry {
 const v = new THREE.Vector3()
 
 /** Surface point and its (approximate) normal at a cuboid coordinate. */
-export function surfacePointNormal(cx: number, cy: number, cz: number, face: Face) {
+export function surfacePointNormal(
+  cx: number,
+  cy: number,
+  cz: number,
+  face: Face,
+) {
   const p = softSurface(cx, cy, cz, face, new THREE.Vector3())
   const e = 0.05
   // tangent directions in the face plane
@@ -43,8 +48,20 @@ export function surfacePointNormal(cx: number, cy: number, cz: number, face: Fac
       : face === 'py' || face === 'ny'
         ? [new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 0, 1)]
         : [new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0)]
-  const pa = softSurface(cx + ax.x * e, cy + ax.y * e, cz + ax.z * e, face, new THREE.Vector3())
-  const pb = softSurface(cx + bx.x * e, cy + bx.y * e, cz + bx.z * e, face, new THREE.Vector3())
+  const pa = softSurface(
+    cx + ax.x * e,
+    cy + ax.y * e,
+    cz + ax.z * e,
+    face,
+    new THREE.Vector3(),
+  )
+  const pb = softSurface(
+    cx + bx.x * e,
+    cy + bx.y * e,
+    cz + bx.z * e,
+    face,
+    new THREE.Vector3(),
+  )
   const n = new THREE.Vector3().crossVectors(pa.sub(p), pb.sub(p)).normalize()
   // orient outward
   const outward = new THREE.Vector3(cx, cy - LB.H / 2, cz)
@@ -52,9 +69,13 @@ export function surfacePointNormal(cx: number, cy: number, cz: number, face: Fac
   return { p, n }
 }
 
-function toPath(points: THREE.Vector3[], normals: THREE.Vector3[]): SurfacePath {
+function toPath(
+  points: THREE.Vector3[],
+  normals: THREE.Vector3[],
+): SurfacePath {
   const lengths = [0]
-  for (let i = 1; i < points.length; i++) lengths.push(lengths[i - 1] + points[i].distanceTo(points[i - 1]))
+  for (let i = 1; i < points.length; i++)
+    lengths.push(lengths[i - 1] + points[i].distanceTo(points[i - 1]))
   return { points, normals, lengths, total: lengths[lengths.length - 1] }
 }
 
@@ -68,7 +89,10 @@ export function samplePath(path: SurfacePath, t: number) {
   const k = l1 > l0 ? (target - l0) / (l1 - l0) : 0
   const p = path.points[i - 1].clone().lerp(path.points[i], k)
   const n = path.normals[i - 1].clone().lerp(path.normals[i], k).normalize()
-  const tan = path.points[i].clone().sub(path.points[i - 1]).normalize()
+  const tan = path.points[i]
+    .clone()
+    .sub(path.points[i - 1])
+    .normalize()
   return { p, n, tan }
 }
 
@@ -84,7 +108,8 @@ export function buildLunchbox(): LunchboxGeometry {
   // face of each vertex
   const faceOf: Face[] = new Array(count)
   box.groups.forEach((g) => {
-    for (let i = g.start; i < g.start + g.count; i++) faceOf[index.getX(i)] = FACE_ORDER[g.materialIndex!]
+    for (let i = g.start; i < g.start + g.count; i++)
+      faceOf[index.getX(i)] = FACE_ORDER[g.materialIndex!]
   })
 
   // displaced positions
@@ -97,7 +122,8 @@ export function buildLunchbox(): LunchboxGeometry {
   }
 
   // smooth normals across face seams: accumulate by cuboid position
-  const key = (i: number) => `${rest.getX(i).toFixed(3)},${rest.getY(i).toFixed(3)},${rest.getZ(i).toFixed(3)}`
+  const key = (i: number) =>
+    `${rest.getX(i).toFixed(3)},${rest.getY(i).toFixed(3)},${rest.getZ(i).toFixed(3)}`
   const buckets = new Map<string, THREE.Vector3>()
   const a = new THREE.Vector3()
   const b = new THREE.Vector3()
@@ -109,7 +135,10 @@ export function buildLunchbox(): LunchboxGeometry {
     a.fromArray(pos, i0 * 3)
     b.fromArray(pos, i1 * 3)
     c.fromArray(pos, i2 * 3)
-    const fn = new THREE.Vector3().crossVectors(b.clone().sub(a), c.clone().sub(a))
+    const fn = new THREE.Vector3().crossVectors(
+      b.clone().sub(a),
+      c.clone().sub(a),
+    )
     for (const i of [i0, i1, i2]) {
       const k = key(i)
       const acc = buckets.get(k)
@@ -152,7 +181,9 @@ export function buildLunchbox(): LunchboxGeometry {
       const list = part.groups.get(m)
       if (!list) continue
       for (let k = 0; k < list.length; k += 3) {
-        const tri = inner ? [list[k], list[k + 2], list[k + 1]] : [list[k], list[k + 1], list[k + 2]]
+        const tri = inner
+          ? [list[k], list[k + 2], list[k + 1]]
+          : [list[k], list[k + 1], list[k + 2]]
         for (const old of tri) {
           let ni = remap.get(old)
           if (ni === undefined) {
@@ -162,7 +193,11 @@ export function buildLunchbox(): LunchboxGeometry {
             const ny = nrm[old * 3 + 1]
             const nz = nrm[old * 3 + 2]
             const s = inner ? -T : 0
-            P.push(pos[old * 3] + nx * s, pos[old * 3 + 1] + ny * s, pos[old * 3 + 2] + nz * s)
+            P.push(
+              pos[old * 3] + nx * s,
+              pos[old * 3 + 1] + ny * s,
+              pos[old * 3 + 2] + nz * s,
+            )
             N.push(inner ? -nx : nx, inner ? -ny : ny, inner ? -nz : nz)
             U.push(uv.getX(old), uv.getY(old))
           }
@@ -181,7 +216,17 @@ export function buildLunchbox(): LunchboxGeometry {
   }
 
   // rim loop at the zipper line (outer surface), ordered around the body
-  const rimMap = new Map<string, { p: THREE.Vector3; n: THREE.Vector3; ang: number; x: number; z: number; face: Face }>()
+  const rimMap = new Map<
+    string,
+    {
+      p: THREE.Vector3
+      n: THREE.Vector3
+      ang: number
+      x: number
+      z: number
+      face: Face
+    }
+  >()
   for (let i = 0; i < count; i++) {
     if (Math.abs(rest.getY(i) - ZIP_Y) > 1e-4) continue
     const f = faceOf[i]
@@ -224,7 +269,9 @@ export function buildLunchbox(): LunchboxGeometry {
 
   // zipper: the rim without the back panel (the back is the fabric hinge),
   // wrapping just round the back corners
-  const zipPts = rim.filter((r) => r.face !== 'nz' || Math.abs(r.x) > W / 2 - 2.6)
+  const zipPts = rim.filter(
+    (r) => r.face !== 'nz' || Math.abs(r.x) > W / 2 - 2.6,
+  )
   // the filter keeps two back stubs; drop wrap-around so it is one run
   const zipper = resample(
     zipPts.map((r) => r.p),
@@ -240,13 +287,19 @@ export function buildLunchbox(): LunchboxGeometry {
     const x = (sx * W) / 2
     const up: THREE.Vector3[] = []
     // lid part: front zip line -> up front edge -> across top -> down back edge
-    for (let y = ZIP_Y; y <= H; y += 0.25) up.push(softSurface(x, y, D / 2, face, new THREE.Vector3()))
-    for (let z = D / 2; z >= -D / 2; z -= 0.25) up.push(softSurface(x, H, z, face, new THREE.Vector3()))
-    for (let y = H; y >= ZIP_Y; y -= 0.25) up.push(softSurface(x, y, -D / 2, face, new THREE.Vector3()))
+    for (let y = ZIP_Y; y <= H; y += 0.25)
+      up.push(softSurface(x, y, D / 2, face, new THREE.Vector3()))
+    for (let z = D / 2; z >= -D / 2; z -= 0.25)
+      up.push(softSurface(x, H, z, face, new THREE.Vector3()))
+    for (let y = H; y >= ZIP_Y; y -= 0.25)
+      up.push(softSurface(x, y, -D / 2, face, new THREE.Vector3()))
     const low: THREE.Vector3[] = []
-    for (let y = ZIP_Y; y >= 0; y -= 0.25) low.push(softSurface(x, y, D / 2, face, new THREE.Vector3()))
-    for (let z = D / 2; z >= -D / 2; z -= 0.25) low.push(softSurface(x, 0, z, face, new THREE.Vector3()))
-    for (let y = 0; y <= ZIP_Y; y += 0.25) low.push(softSurface(x, y, -D / 2, face, new THREE.Vector3()))
+    for (let y = ZIP_Y; y >= 0; y -= 0.25)
+      low.push(softSurface(x, y, D / 2, face, new THREE.Vector3()))
+    for (let z = D / 2; z >= -D / 2; z -= 0.25)
+      low.push(softSurface(x, 0, z, face, new THREE.Vector3()))
+    for (let y = 0; y <= ZIP_Y; y += 0.25)
+      low.push(softSurface(x, y, -D / 2, face, new THREE.Vector3()))
     pipingLid.push(up)
     pipingBase.push(low)
   }
@@ -261,9 +314,13 @@ export function buildLunchbox(): LunchboxGeometry {
   }
   const pocketZip = toPath(pzP, pzN)
 
-  const strapAnchors = [-1, 1].map((sx) => surfacePointNormal((sx * W) / 2, STRAP_RING_Y, 0, sx > 0 ? 'px' : 'nx'))
+  const strapAnchors = [-1, 1].map((sx) =>
+    surfacePointNormal((sx * W) / 2, STRAP_RING_Y, 0, sx > 0 ? 'px' : 'nx'),
+  )
 
-  const handleAnchors = [-HANDLE.x, HANDLE.x].map((x) => surfacePointNormal(x, H, 0, 'py'))
+  const handleAnchors = [-HANDLE.x, HANDLE.x].map((x) =>
+    surfacePointNormal(x, H, 0, 'py'),
+  )
 
   box.dispose()
   return {
@@ -283,7 +340,11 @@ export function buildLunchbox(): LunchboxGeometry {
 }
 
 /** Smooth a polyline with a Catmull-Rom curve and resample it evenly. */
-function resample(points: THREE.Vector3[], normals: THREE.Vector3[], step: number): SurfacePath {
+function resample(
+  points: THREE.Vector3[],
+  normals: THREE.Vector3[],
+  step: number,
+): SurfacePath {
   const curve = new THREE.CatmullRomCurve3(points, false, 'centripetal')
   const n = Math.max(2, Math.round(curve.getLength() / step))
   const P = curve.getSpacedPoints(n)
@@ -349,7 +410,11 @@ export function ribbon(
   return g
 }
 
-export function tube(points: THREE.Vector3[], radius: number, closed = false): THREE.TubeGeometry {
+export function tube(
+  points: THREE.Vector3[],
+  radius: number,
+  closed = false,
+): THREE.TubeGeometry {
   const curve = new THREE.CatmullRomCurve3(points, closed, 'centripetal')
   const segs = Math.max(8, Math.round(curve.getLength() / 0.25))
   return new THREE.TubeGeometry(curve, segs, radius, 8, closed)

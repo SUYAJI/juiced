@@ -6,7 +6,7 @@ import { BACK_Z, BODY, FRONT_Z } from './dims'
 import type { SpawnRequest } from './parts'
 
 // Juice-drop critters: little 3D versions of Pip, the drop from the game,
-// in the fruit colours. When the cartridge is lifted out, or a puzzle is won, they
+// in the fruit colors. When the cartridge is lifted out, or a puzzle is won, they
 // tumble out of the opening, scurry across the device, and evaporate.
 
 const POOL = 40
@@ -48,7 +48,15 @@ export function Critters() {
     const body = dropGeometry()
     const eye = new THREE.SphereGeometry(0.055, 8, 6)
     const shine = new THREE.SphereGeometry(0.03, 6, 4)
-    const mats = COLORS.map((c) => new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.25, clearcoat: 0.8, clearcoatRoughness: 0.2 }))
+    const mats = COLORS.map(
+      (c) =>
+        new THREE.MeshPhysicalMaterial({
+          color: c,
+          roughness: 0.25,
+          clearcoat: 0.8,
+          clearcoatRoughness: 0.2,
+        }),
+    )
     const eyeMat = new THREE.MeshBasicMaterial({ color: '#2a1f44' })
     const shineMat = new THREE.MeshBasicMaterial({ color: '#ffffff' })
     const nodes = Array.from({ length: POOL }, (_, i) => {
@@ -119,11 +127,17 @@ export function Critters() {
           c.delay = made * 0.07 + Math.random() * 0.12
           c.life = 1.4 + Math.random() * 1.4
           c.side = req.side === 'front' ? 1 : -1
-          c.pos.set(req.origin[0] + (Math.random() - 0.5) * 1.2, req.origin[1] + (Math.random() - 0.5) * 0.6)
+          c.pos.set(
+            req.origin[0] + (Math.random() - 0.5) * 1.2,
+            req.origin[1] + (Math.random() - 0.5) * 0.6,
+          )
           // run away from where they came out, fanning outward
-          const ang = Math.atan2(c.pos.y - req.origin[1], c.pos.x - req.origin[0]) + (Math.random() - 0.5) * 1.6
+          const ang =
+            Math.atan2(c.pos.y - req.origin[1], c.pos.x - req.origin[0]) +
+            (Math.random() - 0.5) * 1.6
           const away = req.side === 'front' ? -Math.PI / 2 : ang
-          const dir = req.side === 'front' ? away + (Math.random() - 0.5) * 2.2 : ang
+          const dir =
+            req.side === 'front' ? away + (Math.random() - 0.5) * 2.2 : ang
           const speed = 2.2 + Math.random() * 2.6
           c.vel.set(Math.cos(dir) * speed, Math.sin(dir) * speed)
           c.depth = -0.9 // starts just inside the opening
@@ -162,10 +176,15 @@ export function Critters() {
         c.depth = Math.min(0, c.depth + dt * 5)
       }
       c.pos.addScaledVector(c.vel, dt)
-      const bounce = floating ? 0.08 * Math.sin(t * 6 + c.phase) : Math.abs(Math.sin(t * c.hop + c.phase)) * 0.22
+      const bounce = floating
+        ? 0.08 * Math.sin(t * 6 + c.phase)
+        : Math.abs(Math.sin(t * c.hop + c.phase)) * 0.22
 
       // evaporate at the end of their run, or once they run off the edge
-      const off = Math.abs(c.pos.x) > BODY.w / 2 + 0.6 || c.pos.y < -BODY.h / 2 - 0.4 || c.pos.y > BODY.h / 2 + 3
+      const off =
+        Math.abs(c.pos.x) > BODY.w / 2 + 0.6 ||
+        c.pos.y < -BODY.h / 2 - 0.4 ||
+        c.pos.y > BODY.h / 2 + 3
       if (off && c.t < c.delay + c.life - 0.35) c.life = c.t - c.delay + 0.35
       const left = c.life - t
       const fade = Math.max(0, Math.min(1, left / 0.35))
@@ -179,7 +198,11 @@ export function Critters() {
 
       // squash and stretch with the hop; stretch upward as they evaporate
       const squash = 1 - bounce * 0.6
-      node.g.scale.set(k * (1 + (1 - squash) * 0.5), k * squash + (1 - fade) * 0.6, k)
+      node.g.scale.set(
+        k * (1 + (1 - squash) * 0.5),
+        k * squash + (1 - fade) * 0.6,
+        k,
+      )
       node.g.position.set(c.pos.x, c.pos.y + bounce, faceZ + c.side * c.depth)
       // face the viewer of that side, leaning into the run
       node.g.rotation.set(0, c.side > 0 ? 0 : Math.PI, -c.vel.x * 0.04 * c.side)

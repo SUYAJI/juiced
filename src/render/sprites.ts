@@ -115,7 +115,11 @@ const LIME: Sprite = {
   colors: { g: PAL.lime, d: PAL.limeDark, h: PAL.white },
 }
 
-export const FRUIT: Record<FruitKind, Sprite> = { orange: ORANGE, berry: BERRY, lime: LIME }
+export const FRUIT: Record<FruitKind, Sprite> = {
+  orange: ORANGE,
+  berry: BERRY,
+  lime: LIME,
+}
 
 export const FRUIT_COLOR: Record<FruitKind, string> = {
   orange: PAL.orange,

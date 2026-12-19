@@ -1,6 +1,6 @@
 # Cuts the handwriting and drawings out of the lunchbox photos.
 # Each region is perspective-rectified, then the yellow fabric is keyed out:
-# brightness is corrected to the 3D fabric colour and a feathered ink mask
+# brightness is corrected to the 3D fabric color and a feathered ink mask
 # keeps the original marker pixels. Run from the project root:
 #   python3 tools/extract_lunchbox_decals.py
 import cv2, numpy as np
@@ -43,7 +43,7 @@ def decal(img, t=24, grow=4, feather=9, k=61, keep_bright=None, erase=(), gain=1
     a = cv2.GaussianBlur(mask.astype(np.float32), (2*feather+1, 2*feather+1), 0)
     a = np.clip(a*1.6, 0, 1)
     # brightness-only correction keeps marker hues; fabric pixels are then
-    # pulled toward the 3D fabric colour so feathered edges don't halo
+    # pulled toward the 3D fabric color so feathered edges don't halo
     lum = lambda x: 0.114*x[...,0] + 0.587*x[...,1] + 0.299*x[...,2]
     s = (lum(REF[None,None,:]) / np.maximum(lum(bg), 1))[..., None] * gain
     ink = np.clip(m / 55.0, 0, 1)[..., None]

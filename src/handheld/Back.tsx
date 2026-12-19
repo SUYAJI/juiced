@@ -3,7 +3,11 @@ import * as THREE from 'three'
 import { BACK_Z, BARCODE, BATTERY, BAY, LABEL } from './dims'
 import { backLabelTexture, barcodeTexture, batteryTexture } from './textures'
 
-const SILVER = new THREE.MeshStandardMaterial({ color: '#cfd2d8', metalness: 0.9, roughness: 0.3 })
+const SILVER = new THREE.MeshStandardMaterial({
+  color: '#cfd2d8',
+  metalness: 0.9,
+  roughness: 0.3,
+})
 
 /** Everything on the back: open battery bay with two AAs, labels, screws. */
 export function Back() {
@@ -46,7 +50,10 @@ export function Back() {
       </mesh>
 
       {/* Barcode sticker, slightly askew like the original */}
-      <mesh position={[BARCODE.x, BARCODE.y, BACK_Z - 0.005]} rotation={[0, Math.PI, 0.012]}>
+      <mesh
+        position={[BARCODE.x, BARCODE.y, BACK_Z - 0.005]}
+        rotation={[0, Math.PI, 0.012]}
+      >
         <planeGeometry args={[BARCODE.w, BARCODE.h]} />
         <meshStandardMaterial map={barcode} roughness={0.75} />
       </mesh>
@@ -60,10 +67,18 @@ export function Back() {
         [-2.4, -5.55],
         [2.4, -5.55],
       ].map(([x, y]) => (
-        <group key={`${x},${y}`} position={[x, y, BACK_Z - 0.002]} rotation={faceBack}>
+        <group
+          key={`${x},${y}`}
+          position={[x, y, BACK_Z - 0.002]}
+          rotation={faceBack}
+        >
           <mesh>
             <circleGeometry args={[0.16, 18]} />
-            <meshStandardMaterial color="#17141f" roughness={0.6} metalness={0.3} />
+            <meshStandardMaterial
+              color="#17141f"
+              roughness={0.6}
+              metalness={0.3}
+            />
           </mesh>
           <mesh position={[0, 0, 0.002]}>
             <planeGeometry args={[0.18, 0.035]} />
@@ -83,7 +98,15 @@ export function Back() {
  * One AA, seated in the open bay. Scenery only: the batteries are not a
  * control, so nothing on the device can be switched off by accident.
  */
-function Battery({ y, wrap, flip }: { y: number; wrap: THREE.Texture; flip: boolean }) {
+function Battery({
+  y,
+  wrap,
+  flip,
+}: {
+  y: number
+  wrap: THREE.Texture
+  flip: boolean
+}) {
   // Cylinder axis is y; rotate so it lies along x. Positive end (nub) at +x
   // for one cell and -x for the other, as they sit in the photo.
   const rz = flip ? Math.PI / 2 : -Math.PI / 2
@@ -98,11 +121,15 @@ function Battery({ y, wrap, flip }: { y: number; wrap: THREE.Texture; flip: bool
       </mesh>
       {/* end caps */}
       <mesh position={[BATTERY.len / 2, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
-        <cylinderGeometry args={[BATTERY.r - 0.01, BATTERY.r - 0.01, 0.02, 40]} />
+        <cylinderGeometry
+          args={[BATTERY.r - 0.01, BATTERY.r - 0.01, 0.02, 40]}
+        />
         <primitive object={SILVER} attach="material" />
       </mesh>
       <mesh position={[-BATTERY.len / 2, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
-        <cylinderGeometry args={[BATTERY.r - 0.01, BATTERY.r - 0.01, 0.02, 40]} />
+        <cylinderGeometry
+          args={[BATTERY.r - 0.01, BATTERY.r - 0.01, 0.02, 40]}
+        />
         <primitive object={SILVER} attach="material" />
       </mesh>
       {/* positive nub */}

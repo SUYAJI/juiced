@@ -1,9 +1,24 @@
-import { BOOT_MS, BPM, LANES, PITCH_LABELS, SCREEN_H, SCREEN_W, STEPS } from '../game/constants'
+import {
+  BOOT_MS,
+  BPM,
+  LANES,
+  PITCH_LABELS,
+  SCREEN_H,
+  SCREEN_W,
+  STEPS,
+} from '../game/constants'
 import type { GameStore } from '../game/store'
 import type { GameState, Level } from '../game/types'
 import { ADVANCE, drawText, drawTextCentered, drawTextScaled } from './font'
 import { PAL } from './palette'
-import { DROP, DROP_HAPPY, DROP_SQUASH, FRUIT, FRUIT_COLOR, drawSprite } from './sprites'
+import {
+  DROP,
+  DROP_HAPPY,
+  DROP_SQUASH,
+  FRUIT,
+  FRUIT_COLOR,
+  drawSprite,
+} from './sprites'
 
 // ---- Layout (all in logical pixels) ---------------------------------------
 
@@ -43,7 +58,7 @@ function cellY(lane: number): number {
 function feetY(lane: number): number {
   return cellY(lane) + CELL_H - PAD_INSET - PAD_H
 }
-/** Left edge of a 7px sprite centred in a column; -1 is the start pad. */
+/** Left edge of a 7px sprite centered in a column; -1 is the start pad. */
 function spriteX(step: number): number {
   if (step < 0) return 5
   return cellX(step) + 5
@@ -75,7 +90,7 @@ export class Renderer {
     if (!ctx) throw new Error('2D canvas not available')
     ctx.imageSmoothingEnabled = false
     this.ctx = ctx
-    const stepMs = (60_000 / BPM) / 2 // one eighth note
+    const stepMs = 60_000 / BPM / 2 // one eighth note
     this.hopDurationMs = stepMs * 0.55
   }
 
@@ -133,7 +148,7 @@ export class Renderer {
 
   // ---- Power states ------------------------------------------------------
 
-  /** Unpowered LCD: that flat grey-green with a slightly darker rim. */
+  /** Unpowered LCD: that flat gray-green with a slightly darker rim. */
   private drawOff(): void {
     const ctx = this.ctx
     ctx.fillStyle = '#5c6354'
@@ -187,12 +202,28 @@ export class Renderer {
     ctx.fillRect(16, landY + 1, SCREEN_W - 32, 1)
 
     // Letters pop in from 0.5 s, one every 90 ms
-    const shown = Math.max(0, Math.min(word.length, Math.floor((t - 0.5) / 0.09) + 1))
+    const shown = Math.max(
+      0,
+      Math.min(word.length, Math.floor((t - 0.5) / 0.09) + 1),
+    )
     if (shown > 0) {
-      drawTextScaled(ctx, word.slice(0, shown), wx, wy, scale, (i) => PAL.lane[i % 4])
+      drawTextScaled(
+        ctx,
+        word.slice(0, shown),
+        wx,
+        wy,
+        scale,
+        (i) => PAL.lane[i % 4],
+      )
     }
     if (t > 1.25) {
-      drawTextCentered(ctx, "FROM SKY'S LUNCH BOX", SCREEN_W / 2, landY + 14, PAL.inkDim)
+      drawTextCentered(
+        ctx,
+        "FROM SKY'S LUNCH BOX",
+        SCREEN_W / 2,
+        landY + 14,
+        PAL.inkDim,
+      )
     }
     // Fade to black at the very end so the game appears cleanly
     const fadeStart = (BOOT_MS - 250) / 1000
@@ -233,7 +264,8 @@ export class Renderer {
     ctx.fillStyle = PAL.grid
     for (let lane = 1; lane < LANES; lane++) {
       const y = cellY(lane)
-      for (let x = WORLD_X; x < WORLD_X + WORLD_W; x += 2) ctx.fillRect(x, y, 1, 1)
+      for (let x = WORLD_X; x < WORLD_X + WORLD_W; x += 2)
+        ctx.fillRect(x, y, 1, 1)
     }
     for (let step = 0; step <= STEPS; step++) {
       const x = cellX(step)
@@ -245,7 +277,10 @@ export class Renderer {
     // Lane labels and the start pad
     for (let lane = 0; lane < LANES; lane++) {
       const label = PITCH_LABELS[lane]
-      const color = lane === s.cursorLane && s.phase !== 'won' ? PAL.lane[lane] : PAL.laneDark[lane]
+      const color =
+        lane === s.cursorLane && s.phase !== 'won'
+          ? PAL.lane[lane]
+          : PAL.laneDark[lane]
       drawText(ctx, label, 5, cellY(lane) + 3, color)
     }
     ctx.fillStyle = PAL.startPad
@@ -322,7 +357,8 @@ export class Renderer {
     const y1 = feetY(s.charLane)
 
     let x = Math.round(lerp(x0, x1, easeOut(t)))
-    let feet = Math.round(lerp(y0, y1, t)) - Math.round(Math.sin(Math.PI * t) * 7)
+    let feet =
+      Math.round(lerp(y0, y1, t)) - Math.round(Math.sin(Math.PI * t) * 7)
 
     // Idle bob in edit mode
     if (s.phase === 'edit' && !moving) {
@@ -330,13 +366,21 @@ export class Renderer {
     }
 
     // Floating in a lane with no pad: show a faint perch under the feet
-    if (s.phase === 'playing' && s.charStep >= 0 && s.sequence[s.charStep] === null && t >= 1) {
+    if (
+      s.phase === 'playing' &&
+      s.charStep >= 0 &&
+      s.sequence[s.charStep] === null &&
+      t >= 1
+    ) {
       ctx.fillStyle = PAL.inkFaint
       for (let px = x - 2; px < x + 9; px += 2) ctx.fillRect(px, feet + 1, 1, 1)
     }
 
     // Tint the drop with the most recently collected fruit
-    const tint = s.lastPickup && s.collected.some(Boolean) ? FRUIT_COLOR[s.lastPickup.kind] : undefined
+    const tint =
+      s.lastPickup && s.collected.some(Boolean)
+        ? FRUIT_COLOR[s.lastPickup.kind]
+        : undefined
     const override = tint ? { b: tint } : undefined
 
     if (s.phase === 'won') {
@@ -345,12 +389,21 @@ export class Renderer {
       return
     }
 
-    const landing = moving && elapsed >= this.hopDurationMs && elapsed < this.hopDurationMs + 90
+    const landing =
+      moving &&
+      elapsed >= this.hopDurationMs &&
+      elapsed < this.hopDurationMs + 90
     if (landing) {
       drawSprite(ctx, DROP_SQUASH, x - 1, feet - 6, override)
     } else {
       const blink = Math.floor(now / 2900) % 7 === 0 && now % 2900 < 120
-      drawSprite(ctx, DROP, x, feet - 9, blink ? { ...override, e: tint ?? PAL.drop } : override)
+      drawSprite(
+        ctx,
+        DROP,
+        x,
+        feet - 9,
+        blink ? { ...override, e: tint ?? PAL.drop } : override,
+      )
     }
   }
 
@@ -388,15 +441,26 @@ export class Renderer {
         // Before the first note and first run, state the goal instead.
         const fresh = s.runs === 0 && s.sequence.every((n) => n === null)
         const note = s.sequence[s.cursorStep]
-        const noteText = note === null ? `PITCH ${PITCH_LABELS[s.cursorLane]}` : `NOTE ${PITCH_LABELS[note]}`
-        const line1 = fresh ? 'JUICE ALL 3 FRUIT IN 1 RUN' : `STEP ${s.cursorStep + 1}  ${noteText}`
+        const noteText =
+          note === null
+            ? `PITCH ${PITCH_LABELS[s.cursorLane]}`
+            : `NOTE ${PITCH_LABELS[note]}`
+        const line1 = fresh
+          ? 'JUICE ALL 3 FRUIT IN 1 RUN'
+          : `STEP ${s.cursorStep + 1}  ${noteText}`
         drawText(ctx, line1, WORLD_X, TEXT_Y1, PAL.ink)
         drawText(ctx, 'A NOTE B CLEAR START PLAY', WORLD_X, TEXT_Y2, PAL.inkDim)
         break
       }
       case 'playing': {
         const got = s.collected.filter(Boolean).length
-        drawText(ctx, `PLAYING  FRUIT ${got}/${this.level.collectibles.length}`, WORLD_X, TEXT_Y1, PAL.ink)
+        drawText(
+          ctx,
+          `PLAYING  FRUIT ${got}/${this.level.collectibles.length}`,
+          WORLD_X,
+          TEXT_Y1,
+          PAL.ink,
+        )
         drawText(ctx, 'EDIT LIVE  START STOP', WORLD_X, TEXT_Y2, PAL.inkDim)
         break
       }
@@ -464,8 +528,10 @@ export class Renderer {
     // Slow drifting speckle
     const shift = Math.floor(now / 400) % 4
     ctx.fillStyle = PAL.gridBright
-    for (let x = shift; x < SCREEN_W; x += 8) ctx.fillRect(x, GROUND_Y + 6, 1, 1)
-    for (let x = (shift + 4) % 8; x < SCREEN_W; x += 8) ctx.fillRect(x, GROUND_Y + 11, 1, 1)
+    for (let x = shift; x < SCREEN_W; x += 8)
+      ctx.fillRect(x, GROUND_Y + 6, 1, 1)
+    for (let x = (shift + 4) % 8; x < SCREEN_W; x += 8)
+      ctx.fillRect(x, GROUND_Y + 11, 1, 1)
     if (s.phase === 'won') {
       // Juice wave along the ground
       for (let x = 0; x < SCREEN_W; x++) {

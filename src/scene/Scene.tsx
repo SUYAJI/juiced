@@ -27,8 +27,19 @@ interface Props {
  * One continuous scene: the lunchbox on a neutral surface, and the
  * handheld, which is carried out of the tray into the play position.
  */
-export function Scene({ value, exp, anim, flipped, onOpen, onClose, onPick, onReady }: Props) {
-  const mobile = typeof window !== 'undefined' && Math.min(window.innerWidth, window.innerHeight) < 600
+export function Scene({
+  value,
+  exp,
+  anim,
+  flipped,
+  onOpen,
+  onClose,
+  onPick,
+  onReady,
+}: Props) {
+  const mobile =
+    typeof window !== 'undefined' &&
+    Math.min(window.innerWidth, window.innerHeight) < 600
   return (
     <Canvas
       className="stage"
@@ -46,10 +57,34 @@ export function Scene({ value, exp, anim, flipped, onOpen, onClose, onPick, onRe
 
         {/* Studio reflections built in-scene (no network HDRs) */}
         <Environment resolution={256} frames={1}>
-          <Lightformer form="rect" intensity={2.2} position={[-5, 6, 8]} scale={[10, 4, 1]} color="#fff3e2" />
-          <Lightformer form="rect" intensity={0.9} position={[6, 0, 6]} scale={[4, 12, 1]} color="#dfe6ff" />
-          <Lightformer form="ring" intensity={0.8} position={[0, -8, 4]} scale={6} color="#ffd9f0" />
-          <Lightformer form="rect" intensity={1.0} position={[0, 4, -10]} scale={[12, 6, 1]} color="#ffffff" />
+          <Lightformer
+            form="rect"
+            intensity={2.2}
+            position={[-5, 6, 8]}
+            scale={[10, 4, 1]}
+            color="#fff3e2"
+          />
+          <Lightformer
+            form="rect"
+            intensity={0.9}
+            position={[6, 0, 6]}
+            scale={[4, 12, 1]}
+            color="#dfe6ff"
+          />
+          <Lightformer
+            form="ring"
+            intensity={0.8}
+            position={[0, -8, 4]}
+            scale={6}
+            color="#ffd9f0"
+          />
+          <Lightformer
+            form="rect"
+            intensity={1.0}
+            position={[0, 4, -10]}
+            scale={[12, 6, 1]}
+            color="#ffffff"
+          />
         </Environment>
 
         <Surface />
@@ -64,7 +99,10 @@ export function Scene({ value, exp, anim, flipped, onOpen, onClose, onPick, onRe
             onHover={(over) => {
               anim.hoverBoxTarget = over ? 1 : 0
               const s = exp.state
-              document.body.style.cursor = over && (s === 'lunchboxClosed' || s === 'lunchboxOpen') ? 'pointer' : 'auto'
+              document.body.style.cursor =
+                over && (s === 'lunchboxClosed' || s === 'lunchboxOpen')
+                  ? 'pointer'
+                  : 'auto'
             }}
           />
           <ReadySignal onReady={onReady} />
@@ -76,7 +114,13 @@ export function Scene({ value, exp, anim, flipped, onOpen, onClose, onPick, onRe
           </Rig>
         </DeviceCarrier>
 
-        <OrbitControls makeDefault enablePan={false} enableDamping dampingFactor={0.08} rotateSpeed={0.5} />
+        <OrbitControls
+          makeDefault
+          enablePan={false}
+          enableDamping
+          dampingFactor={0.08}
+          rotateSpeed={0.5}
+        />
         <Director exp={exp} anim={anim} />
         <ProjectHelper />
       </HandheldContext.Provider>
@@ -132,8 +176,16 @@ function Lights({ mobile }: { mobile: boolean }) {
         shadow-normalBias={0.04}
         shadow-radius={5}
       />
-      <directionalLight position={[28, 14, 18]} intensity={0.6} color="#d6defc" />
-      <directionalLight position={[0, 24, -40]} intensity={0.6} color="#ffffff" />
+      <directionalLight
+        position={[28, 14, 18]}
+        intensity={0.6}
+        color="#d6defc"
+      />
+      <directionalLight
+        position={[0, 24, -40]}
+        intensity={0.6}
+        color="#ffffff"
+      />
     </>
   )
 }
@@ -154,9 +206,20 @@ function Surface() {
   }, [])
   useEffect(() => () => alpha.dispose(), [alpha])
   return (
-    <mesh rotation-x={-Math.PI / 2} position={[0, -0.01, -4]} receiveShadow raycast={() => null}>
+    <mesh
+      rotation-x={-Math.PI / 2}
+      position={[0, -0.01, -4]}
+      receiveShadow
+      raycast={() => null}
+    >
       <circleGeometry args={[95, 72]} />
-      <meshStandardMaterial color="#8a8078" roughness={0.95} alphaMap={alpha} transparent depthWrite={false} />
+      <meshStandardMaterial
+        color="#8a8078"
+        roughness={0.95}
+        alphaMap={alpha}
+        transparent
+        depthWrite={false}
+      />
     </mesh>
   )
 }
@@ -165,14 +228,25 @@ function Surface() {
  * Turns the device to show front or back while in hand, with a gentle idle
  * sway. In the lunchbox it lies still and always shows its front.
  */
-function Rig({ flipped, exp, anim, children }: { flipped: boolean; exp: ExperienceStore; anim: SceneAnim; children: React.ReactNode }) {
+function Rig({
+  flipped,
+  exp,
+  anim,
+  children,
+}: {
+  flipped: boolean
+  exp: ExperienceStore
+  anim: SceneAnim
+  children: React.ReactNode
+}) {
   const g = useRef<THREE.Group>(null)
   useFrame(({ clock }, dt) => {
     const grp = g.current
     if (!grp) return
     const active = exp.state === 'handheldActive'
     const target = flipped && active ? Math.PI : 0
-    grp.rotation.y += (target - grp.rotation.y) * (1 - Math.exp(-6 * Math.min(dt, 0.25)))
+    grp.rotation.y +=
+      (target - grp.rotation.y) * (1 - Math.exp(-6 * Math.min(dt, 0.25)))
     const t = clock.elapsedTime
     const sway = active ? anim.idle : 0
     grp.rotation.x = Math.sin(t * 0.5) * 0.012 * sway
@@ -187,7 +261,7 @@ function Rig({ flipped, exp, anim, children }: { flipped: boolean; exp: Experien
 
 /**
  * Test/host helper: window.JUICED.project(x, y, z) maps a point on the
- * device (in its own centimetre coordinates) to CSS pixels on the page,
+ * device (in its own centimeter coordinates) to CSS pixels on the page,
  * including the current carry, orbit and flip. projectWorld does the same
  * for world points (the lunchbox).
  */
@@ -198,7 +272,10 @@ function ProjectHelper() {
     if (!j) return
     const toScreen = (v: THREE.Vector3) => {
       v.project(camera)
-      return { x: ((v.x + 1) / 2) * size.width, y: ((1 - v.y) / 2) * size.height }
+      return {
+        x: ((v.x + 1) / 2) * size.width,
+        y: ((1 - v.y) / 2) * size.height,
+      }
     }
     j.project = (x: number, y: number, z: number) => {
       const rig = scene.getObjectByName('device-rig')
@@ -206,7 +283,8 @@ function ProjectHelper() {
       if (rig) v.applyMatrix4(rig.matrixWorld)
       return toScreen(v)
     }
-    j.projectWorld = (x: number, y: number, z: number) => toScreen(new THREE.Vector3(x, y, z))
+    j.projectWorld = (x: number, y: number, z: number) =>
+      toScreen(new THREE.Vector3(x, y, z))
   })
   return null
 }

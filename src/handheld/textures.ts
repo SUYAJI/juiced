@@ -22,7 +22,14 @@ export function canvasTexture(
 const SANS = '"Helvetica Neue", Helvetica, Arial, sans-serif'
 const ROUND = '"Arial Rounded MT Bold", "Helvetica Neue", Arial, sans-serif'
 
-export const WORD_COLORS = ['#f28c38', '#f2c14e', '#9fd65a', '#5fc9d9', '#ef7aa8', '#b48cf0']
+export const WORD_COLORS = [
+  '#f28c38',
+  '#f2c14e',
+  '#9fd65a',
+  '#5fc9d9',
+  '#ef7aa8',
+  '#b48cf0',
+]
 
 /** The wordmark under the screen, where the console's own logo would be. */
 export function wordmarkTexture(): THREE.CanvasTexture {
@@ -310,7 +317,14 @@ export function wearTexture(): THREE.CanvasTexture {
         const x = (seed % 1000) / 1000
         seed = (seed * 1103515245 + 12345) & 0x7fffffff
         const y = (seed % 1000) / 1000
-        const g = ctx.createRadialGradient(x * w, y * h, 0, x * w, y * h, 40 + (seed % 90))
+        const g = ctx.createRadialGradient(
+          x * w,
+          y * h,
+          0,
+          x * w,
+          y * h,
+          40 + (seed % 90),
+        )
         g.addColorStop(0, 'rgba(200,200,200,0.35)')
         g.addColorStop(1, 'rgba(200,200,200,0)')
         ctx.fillStyle = g

@@ -40,7 +40,8 @@ export default function FlatApp() {
     window.JUICED = {
       getState: () => store.get(),
       dispatch: handle,
-      togglePower: () => void controller.ensureAudio().then(() => controller.togglePower()),
+      togglePower: () =>
+        void controller.ensureAudio().then(() => controller.togglePower()),
       canvas: canvasRef.current ?? undefined,
     }
     return () => {
@@ -68,7 +69,8 @@ export default function FlatApp() {
       <Controls onAction={handle} />
 
       <p className="hint">
-        Arrows: step / pitch · Z: A · X: B · Enter: Start · Shift: Select · Esc: back to handheld
+        Arrows: step / pitch · Z: A · X: B · Enter: Start · Shift: Select · Esc:
+        back to handheld
       </p>
     </main>
   )

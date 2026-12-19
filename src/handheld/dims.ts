@@ -1,8 +1,8 @@
-// Physical dimensions of the handheld, in centimetres. Overall size from a
+// Physical dimensions of the handheld, in centimeters. Overall size from a
 // real Game Boy Color (133.5 x 78 x 27 mm); positions of the screen,
 // controls, stickers, labels and battery bay measured from the reference
 // photos (front photo ~84 px/cm, back photo ~74 px/cm).
-// Origin is the body centre; +x right, +y up, +z toward the viewer.
+// Origin is the body center; +x right, +y up, +z toward the viewer.
 
 export const BODY = { w: 7.8, h: 13.35, d: 2.6 }
 export const FRONT_Z = BODY.d / 2

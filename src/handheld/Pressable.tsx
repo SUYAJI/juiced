@@ -18,7 +18,13 @@ interface Props {
  * action to the game; keyboard presses (observed through the controller)
  * flash the same travel so the device always matches what the player did.
  */
-export function Pressable({ action, depth = 0.08, position, rotation, children }: Props) {
+export function Pressable({
+  action,
+  depth = 0.08,
+  position,
+  rotation,
+  children,
+}: Props) {
   const { controller, press, isActive } = useHandheld()
   const inner = useRef<Group>(null)
   const [held, setHeld] = useState(false)
@@ -37,7 +43,8 @@ export function Pressable({ action, depth = 0.08, position, rotation, children }
     const g = inner.current
     if (!g) return
     const target = held || performance.now() < flashUntil.current ? -depth : 0
-    g.position.z += (target - g.position.z) * (1 - Math.exp(-30 * Math.min(dt, 0.1)))
+    g.position.z +=
+      (target - g.position.z) * (1 - Math.exp(-30 * Math.min(dt, 0.1)))
   })
 
   const onDown = (e: ThreeEvent<PointerEvent>) => {
@@ -63,7 +70,9 @@ export function Pressable({ action, depth = 0.08, position, rotation, children }
         onPointerDown={onDown}
         onPointerUp={onUp}
         onPointerCancel={onUp}
-        onPointerOver={() => isActive() && (document.body.style.cursor = 'pointer')}
+        onPointerOver={() =>
+          isActive() && (document.body.style.cursor = 'pointer')
+        }
         onPointerOut={() => isActive() && (document.body.style.cursor = 'auto')}
       >
         {children}

@@ -3,9 +3,30 @@ import { useFrame, type ThreeEvent } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useGameState } from '../game/store'
 import { useHandheld } from './context'
-import { BAY, BEZEL, BODY, BRAND_OVAL, FRONT_Z, GRILLE, LCD, POWER_LED, TOP_Y, WORDMARK_Y } from './dims'
-import { backShellGeometry, bezelGeometry, frontShellGeometry } from './geometry'
-import { brandOvalTexture, canvasTexture, powerLabelTexture, wearTexture, wordmarkTexture } from './textures'
+import {
+  BAY,
+  BEZEL,
+  BODY,
+  BRAND_OVAL,
+  FRONT_Z,
+  GRILLE,
+  LCD,
+  POWER_LED,
+  TOP_Y,
+  WORDMARK_Y,
+} from './dims'
+import {
+  backShellGeometry,
+  bezelGeometry,
+  frontShellGeometry,
+} from './geometry'
+import {
+  brandOvalTexture,
+  canvasTexture,
+  powerLabelTexture,
+  wearTexture,
+  wordmarkTexture,
+} from './textures'
 
 export const SHELL_COLOR = '#4b3aa6'
 
@@ -38,7 +59,16 @@ export function Shell() {
   const front = useMemo(() => frontShellGeometry(), [])
   const back = useMemo(() => backShellGeometry(), [])
   const bezel = useMemo(
-    () => bezelGeometry(BEZEL.w, BEZEL.h, BEZEL.r, LCD.w + 0.14, LCD.h + 0.14, LCD.y - BEZEL.y, BEZEL.depth),
+    () =>
+      bezelGeometry(
+        BEZEL.w,
+        BEZEL.h,
+        BEZEL.r,
+        LCD.w + 0.14,
+        LCD.h + 0.14,
+        LCD.y - BEZEL.y,
+        BEZEL.depth,
+      ),
     [],
   )
   const wordmark = useMemo(() => wordmarkTexture(), [])
@@ -72,7 +102,12 @@ export function Shell() {
 
       {/* Screen bezel: dark glossy plate with the LCD window cut out */}
       <mesh geometry={bezel} position={[BEZEL.x, BEZEL.y, FRONT_Z + 0.002]}>
-        <meshPhysicalMaterial color="#141319" roughness={0.3} clearcoat={0.6} clearcoatRoughness={0.3} />
+        <meshPhysicalMaterial
+          color="#141319"
+          roughness={0.3}
+          clearcoat={0.6}
+          clearcoatRoughness={0.3}
+        />
       </mesh>
 
       {/* Wordmark printed on the bezel under the screen */}
@@ -82,9 +117,16 @@ export function Shell() {
       </mesh>
 
       <PowerLed z={onBezel} />
-      <mesh position={[POWER_LED.x + 0.14, POWER_LED.y - 0.06, onBezel - 0.002]}>
+      <mesh
+        position={[POWER_LED.x + 0.14, POWER_LED.y - 0.06, onBezel - 0.002]}
+      >
         <planeGeometry args={[0.6, 0.3]} />
-        <meshBasicMaterial map={powerLabel} transparent toneMapped={false} opacity={0.85} />
+        <meshBasicMaterial
+          map={powerLabel}
+          transparent
+          toneMapped={false}
+          opacity={0.85}
+        />
       </mesh>
 
       {/* Embossed brand oval above the buttons (replaces the original maker's mark) */}
@@ -103,7 +145,7 @@ function PowerLed({ z }: { z: number }) {
   const { store } = useHandheld()
   const state = useGameState(store)
   const on = state.power !== 'off'
-  // LED sits at the centre of the printed arcs (see powerLabelTexture)
+  // LED sits at the center of the printed arcs (see powerLabelTexture)
   return (
     <mesh position={[POWER_LED.x, POWER_LED.y, z + 0.002]}>
       <circleGeometry args={[0.055, 16]} />
@@ -160,21 +202,41 @@ function EdgeDetails() {
       <PowerSwitch z={swZ} />
 
       {/* Infrared window on the top edge */}
-      <mesh position={[2.35, TOP_Y + 0.003, swZ]} rotation={[-Math.PI / 2, 0, 0]}>
+      <mesh
+        position={[2.35, TOP_Y + 0.003, swZ]}
+        rotation={[-Math.PI / 2, 0, 0]}
+      >
         <planeGeometry args={[0.7, 0.4]} />
-        <meshPhysicalMaterial color="#2a0d14" roughness={0.15} clearcoat={0.9} />
+        <meshPhysicalMaterial
+          color="#2a0d14"
+          roughness={0.15}
+          clearcoat={0.9}
+        />
       </mesh>
 
       {/* Link port and the small slot below it, on the right side */}
-      <mesh position={[rightX + 0.003, 4.75, 0.3]} rotation={[0, Math.PI / 2, 0]}>
+      <mesh
+        position={[rightX + 0.003, 4.75, 0.3]}
+        rotation={[0, Math.PI / 2, 0]}
+      >
         <planeGeometry args={[0.6, 0.85]} />
         <meshStandardMaterial color="#14111d" roughness={0.85} />
       </mesh>
-      <mesh position={[rightX + 0.005, 4.75, 0.3]} rotation={[0, Math.PI / 2, 0]}>
+      <mesh
+        position={[rightX + 0.005, 4.75, 0.3]}
+        rotation={[0, Math.PI / 2, 0]}
+      >
         <planeGeometry args={[0.32, 0.55]} />
-        <meshStandardMaterial color="#6d6a78" metalness={0.6} roughness={0.45} />
+        <meshStandardMaterial
+          color="#6d6a78"
+          metalness={0.6}
+          roughness={0.45}
+        />
       </mesh>
-      <mesh position={[rightX + 0.003, 3.85, 0.3]} rotation={[0, Math.PI / 2, 0]}>
+      <mesh
+        position={[rightX + 0.003, 3.85, 0.3]}
+        rotation={[0, Math.PI / 2, 0]}
+      >
         <planeGeometry args={[0.18, 0.55]} />
         <meshStandardMaterial color="#14111d" roughness={0.85} />
       </mesh>
@@ -184,13 +246,19 @@ function EdgeDetails() {
         <cylinderGeometry args={[0.6, 0.6, 0.18, 40]} />
         <meshStandardMaterial color="#25232b" roughness={0.7} />
       </mesh>
-      <mesh position={[leftX - 0.002, 3.3, 0.15]} rotation={[0, -Math.PI / 2, 0]}>
+      <mesh
+        position={[leftX - 0.002, 3.3, 0.15]}
+        rotation={[0, -Math.PI / 2, 0]}
+      >
         <planeGeometry args={[0.5, 1.05]} />
         <meshStandardMaterial color="#14111d" roughness={0.9} />
       </mesh>
 
       {/* Headphone jack on the bottom edge */}
-      <mesh position={[-1.6, -BODY.h / 2 - 0.002, 0.2]} rotation={[Math.PI / 2, 0, 0]}>
+      <mesh
+        position={[-1.6, -BODY.h / 2 - 0.002, 0.2]}
+        rotation={[Math.PI / 2, 0, 0]}
+      >
         <circleGeometry args={[0.2, 20]} />
         <meshStandardMaterial color="#0e0d12" roughness={0.9} />
       </mesh>
@@ -217,11 +285,13 @@ function PowerSwitch({ z }: { z: number }) {
     const g = slider.current
     if (g) {
       const target = on ? 0.5 : 0
-      g.position.x += (target - g.position.x) * (1 - Math.exp(-14 * Math.min(dt, 0.1)))
+      g.position.x +=
+        (target - g.position.x) * (1 - Math.exp(-14 * Math.min(dt, 0.1)))
     }
     const m = nubMat.current
     if (m) {
-      const breathe = on || !isActive() ? 0 : 0.25 + 0.25 * Math.sin(clock.elapsedTime * 3)
+      const breathe =
+        on || !isActive() ? 0 : 0.25 + 0.25 * Math.sin(clock.elapsedTime * 3)
       m.emissiveIntensity = hover ? 0.7 : breathe
     }
   })
@@ -260,7 +330,11 @@ function PowerSwitch({ z }: { z: number }) {
       <PowerPrint on={on} />
 
       {/* Generous hit volume around the corner (raycast ignores visibility) */}
-      <mesh position={[-2.6, TOP_Y + 0.1, z + 0.35]} visible={false} {...handlers}>
+      <mesh
+        position={[-2.6, TOP_Y + 0.1, z + 0.35]}
+        visible={false}
+        {...handlers}
+      >
         <boxGeometry args={[2.4, 1.0, 2.2]} />
         <meshBasicMaterial />
       </mesh>
@@ -268,12 +342,24 @@ function PowerSwitch({ z }: { z: number }) {
   )
 }
 
-function RoundedBoxNub({ matRef, position }: { matRef: React.RefObject<THREE.MeshStandardMaterial | null>; position: [number, number, number] }) {
+function RoundedBoxNub({
+  matRef,
+  position,
+}: {
+  matRef: React.RefObject<THREE.MeshStandardMaterial | null>
+  position: [number, number, number]
+}) {
   return (
     <group position={position}>
       <mesh>
         <boxGeometry args={[0.5, 0.34, 0.36]} />
-        <meshStandardMaterial ref={matRef} color="#8f7cf0" emissive="#b9a8ff" emissiveIntensity={0.3} roughness={0.45} />
+        <meshStandardMaterial
+          ref={matRef}
+          color="#8f7cf0"
+          emissive="#b9a8ff"
+          emissiveIntensity={0.3}
+          roughness={0.45}
+        />
       </mesh>
       {[-0.14, 0, 0.14].map((x) => (
         <mesh key={x} position={[x, 0.172, 0]} rotation={[-Math.PI / 2, 0, 0]}>
@@ -309,7 +395,12 @@ function PowerPrint({ on }: { on: boolean }) {
   return (
     <mesh position={[-2.7, TOP_Y - 0.17, FRONT_Z + 0.004]}>
       <planeGeometry args={[1.2, 0.3]} />
-      <meshBasicMaterial map={tex} transparent toneMapped={false} opacity={on ? 0.55 : 0.85} />
+      <meshBasicMaterial
+        map={tex}
+        transparent
+        toneMapped={false}
+        opacity={on ? 0.55 : 0.85}
+      />
     </mesh>
   )
 }

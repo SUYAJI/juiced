@@ -38,7 +38,11 @@ export function DPad() {
     const k = 1 - Math.exp(-30 * Math.min(dt, 0.1))
     const g = rocker.current
     if (!g) return
-    const active = held ?? (flash.current && performance.now() < flash.current.until ? flash.current.dir : null)
+    const active =
+      held ??
+      (flash.current && performance.now() < flash.current.until
+        ? flash.current.dir
+        : null)
     let rx = 0
     let ry = 0
     if (active === 'up') rx = -TILT
@@ -68,7 +72,7 @@ export function DPad() {
 
   const half = DPAD.span / 2
   const arm = DPAD.arm
-  const reach = half - arm / 2 // arm centre offset from the middle
+  const reach = half - arm / 2 // arm center offset from the middle
   const armProps = {
     radius: 0.07,
     smoothness: 3,
@@ -83,25 +87,54 @@ export function DPad() {
       {/* recess the pad sits in */}
       <mesh position={[0, 0, 0.002]}>
         <ringGeometry args={[half + 0.02, half + 0.12, 48]} />
-        <meshStandardMaterial color="#3c2f92" roughness={0.9} transparent opacity={0.55} />
+        <meshStandardMaterial
+          color="#3c2f92"
+          roughness={0.9}
+          transparent
+          opacity={0.55}
+        />
       </mesh>
       <group ref={rocker} position={[0, 0, 0.02]}>
-        <RoundedBox args={[arm, arm, DPAD.h]} position={[0, 0, DPAD.h / 2]} {...armProps}>
+        <RoundedBox
+          args={[arm, arm, DPAD.h]}
+          position={[0, 0, DPAD.h / 2]}
+          {...armProps}
+        >
           <meshStandardMaterial color={BUTTON_COLOR} roughness={0.6} />
         </RoundedBox>
-        <RoundedBox args={[arm, half - arm / 2 + 0.01, DPAD.h]} position={[0, reach / 2 + arm / 4, DPAD.h / 2]} onPointerDown={down('up')} {...armProps}>
+        <RoundedBox
+          args={[arm, half - arm / 2 + 0.01, DPAD.h]}
+          position={[0, reach / 2 + arm / 4, DPAD.h / 2]}
+          onPointerDown={down('up')}
+          {...armProps}
+        >
           <meshStandardMaterial color={BUTTON_COLOR} roughness={0.6} />
         </RoundedBox>
-        <RoundedBox args={[arm, half - arm / 2 + 0.01, DPAD.h]} position={[0, -(reach / 2 + arm / 4), DPAD.h / 2]} onPointerDown={down('down')} {...armProps}>
+        <RoundedBox
+          args={[arm, half - arm / 2 + 0.01, DPAD.h]}
+          position={[0, -(reach / 2 + arm / 4), DPAD.h / 2]}
+          onPointerDown={down('down')}
+          {...armProps}
+        >
           <meshStandardMaterial color={BUTTON_COLOR} roughness={0.6} />
         </RoundedBox>
-        <RoundedBox args={[half - arm / 2 + 0.01, arm, DPAD.h]} position={[-(reach / 2 + arm / 4), 0, DPAD.h / 2]} onPointerDown={down('left')} {...armProps}>
+        <RoundedBox
+          args={[half - arm / 2 + 0.01, arm, DPAD.h]}
+          position={[-(reach / 2 + arm / 4), 0, DPAD.h / 2]}
+          onPointerDown={down('left')}
+          {...armProps}
+        >
           <meshStandardMaterial color={BUTTON_COLOR} roughness={0.6} />
         </RoundedBox>
-        <RoundedBox args={[half - arm / 2 + 0.01, arm, DPAD.h]} position={[reach / 2 + arm / 4, 0, DPAD.h / 2]} onPointerDown={down('right')} {...armProps}>
+        <RoundedBox
+          args={[half - arm / 2 + 0.01, arm, DPAD.h]}
+          position={[reach / 2 + arm / 4, 0, DPAD.h / 2]}
+          onPointerDown={down('right')}
+          {...armProps}
+        >
           <meshStandardMaterial color={BUTTON_COLOR} roughness={0.6} />
         </RoundedBox>
-        {/* shallow dish in the centre */}
+        {/* shallow dish in the center */}
         <mesh position={[0, 0, DPAD.h + 0.001]}>
           <circleGeometry args={[0.22, 20]} />
           <meshStandardMaterial color="#111016" roughness={0.8} />
@@ -111,7 +144,21 @@ export function DPad() {
   )
 }
 
-function RoundButton({ action, x, y, r, h, letter }: { action: Action; x: number; y: number; r: number; h: number; letter: string }) {
+function RoundButton({
+  action,
+  x,
+  y,
+  r,
+  h,
+  letter,
+}: {
+  action: Action
+  x: number
+  y: number
+  r: number
+  h: number
+  letter: string
+}) {
   const tex = useMemo(() => buttonLetterTexture(letter), [letter])
   useEffect(() => () => tex.dispose(), [tex])
   return (
@@ -137,8 +184,22 @@ function RoundButton({ action, x, y, r, h, letter }: { action: Action; x: number
 export function ActionButtons() {
   return (
     <group>
-      <RoundButton action="b" x={BTN_B.x} y={BTN_B.y} r={BTN_B.r} h={BTN_B.h} letter="B" />
-      <RoundButton action="a" x={BTN_A.x} y={BTN_A.y} r={BTN_A.r} h={BTN_A.h} letter="A" />
+      <RoundButton
+        action="b"
+        x={BTN_B.x}
+        y={BTN_B.y}
+        r={BTN_B.r}
+        h={BTN_B.h}
+        letter="B"
+      />
+      <RoundButton
+        action="a"
+        x={BTN_A.x}
+        y={BTN_A.y}
+        r={BTN_A.r}
+        h={BTN_A.h}
+        letter="A"
+      />
     </group>
   )
 }
@@ -146,8 +207,18 @@ export function ActionButtons() {
 function Pill({ action, x, y }: { action: Action; x: number; y: number }) {
   return (
     <group>
-      <Pressable action={action} position={[x, y, FRONT_Z]} rotation={[0, 0, PILL.tilt]} depth={0.07}>
-        <RoundedBox args={[PILL.w, PILL.h, PILL.d]} radius={0.09} smoothness={3} position={[0, 0, PILL.d / 2]}>
+      <Pressable
+        action={action}
+        position={[x, y, FRONT_Z]}
+        rotation={[0, 0, PILL.tilt]}
+        depth={0.07}
+      >
+        <RoundedBox
+          args={[PILL.w, PILL.h, PILL.d]}
+          radius={0.09}
+          smoothness={3}
+          position={[0, 0, PILL.d / 2]}
+        >
           <meshStandardMaterial color={BUTTON_COLOR} roughness={0.6} />
         </RoundedBox>
       </Pressable>

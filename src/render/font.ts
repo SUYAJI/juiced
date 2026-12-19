@@ -92,7 +92,8 @@ export function drawTextScaled(
     ctx.fillStyle = colorFor(i)
     for (let row = 0; row < GLYPH_H; row++) {
       for (let col = 0; col < GLYPH_W; col++) {
-        if (g[row][col] === '1') ctx.fillRect(cx + col * scale, y + row * scale, scale, scale)
+        if (g[row][col] === '1')
+          ctx.fillRect(cx + col * scale, y + row * scale, scale, scale)
       }
     }
     cx += ADVANCE * scale

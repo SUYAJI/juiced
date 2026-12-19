@@ -6,14 +6,7 @@ import type { Lane, Level } from './types'
 import type { AudioEngine } from '../audio/engine'
 
 export type Action =
-  | 'left'
-  | 'right'
-  | 'up'
-  | 'down'
-  | 'a'
-  | 'b'
-  | 'start'
-  | 'select'
+  'left' | 'right' | 'up' | 'down' | 'a' | 'b' | 'start' | 'select'
 
 /**
  * Game rules. Owns the step-by-step run state while playing and translates
@@ -157,7 +150,10 @@ export class GameController {
   private moveCursor(dStep: number, dLane: number): void {
     const s = this.store.get()
     const cursorStep = (s.cursorStep + dStep + STEPS) % STEPS
-    const cursorLane = Math.min(LANES - 1, Math.max(0, s.cursorLane + dLane)) as Lane
+    const cursorLane = Math.min(
+      LANES - 1,
+      Math.max(0, s.cursorLane + dLane),
+    ) as Lane
     if (cursorStep === s.cursorStep && cursorLane === s.cursorLane) return
     // Moving onto a step that has a note snaps the pitch cursor to it,
     // so left/right browses the melody and up/down changes it.
@@ -242,7 +238,12 @@ export class GameController {
     this.engine.stop()
     this.winning = false
     const { audioReady, power } = this.store.get()
-    this.store.set({ ...initialState(this.level), sequence: emptySequence(), audioReady, power })
+    this.store.set({
+      ...initialState(this.level),
+      sequence: emptySequence(),
+      audioReady,
+      power,
+    })
     this.engine.uiReset()
   }
 

@@ -1,4 +1,4 @@
-// Restrained palette: deep plum ground, cream ink, four lane colours.
+// Restrained palette: deep plum ground, cream ink, four lane colors.
 
 export const PAL = {
   bg: '#221a3a',

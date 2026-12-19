@@ -8,7 +8,8 @@ export const FACE_ORDER: Face[] = ['px', 'nx', 'py', 'ny', 'pz', 'nz']
 // ---- small deterministic value noise ------------------------------------
 
 function hash3(x: number, y: number, z: number): number {
-  let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(z, 1274126177)
+  let h =
+    Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(z, 1274126177)
   h = Math.imul(h ^ (h >>> 13), 1103515245)
   return ((h ^ (h >>> 16)) >>> 0) / 4294967295
 }
@@ -24,7 +25,8 @@ export function vnoise(x: number, y: number, z: number): number {
   const yf = fade(y - yi)
   const zf = fade(z - zi)
   const l = (a: number, b: number, t: number) => a + (b - a) * t
-  const c = (dx: number, dy: number, dz: number) => hash3(xi + dx, yi + dy, zi + dz)
+  const c = (dx: number, dy: number, dz: number) =>
+    hash3(xi + dx, yi + dy, zi + dz)
   const v = l(
     l(l(c(0, 0, 0), c(1, 0, 0), xf), l(c(0, 1, 0), c(1, 1, 0), xf), yf),
     l(l(c(0, 0, 1), c(1, 0, 1), xf), l(c(0, 1, 1), c(1, 1, 1), xf), yf),
@@ -53,7 +55,11 @@ function pocketSd(x: number, y: number): number {
   const r = 1.2
   const qx = Math.abs(x - cx) - hw + r
   const qy = Math.abs(y - cy) - hh + r
-  return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r
+  return (
+    Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) +
+    Math.min(Math.max(qx, qy), 0) -
+    r
+  )
 }
 
 const tmpCl = new THREE.Vector3()
@@ -64,7 +70,13 @@ const tmpN = new THREE.Vector3()
  * soft lunchbox surface. Writes the position into `out` and returns it.
  * Deterministic, so coincident cuboid points on two faces land together.
  */
-export function softSurface(cx: number, cy: number, cz: number, face: Face, out: THREE.Vector3): THREE.Vector3 {
+export function softSurface(
+  cx: number,
+  cy: number,
+  cz: number,
+  face: Face,
+  out: THREE.Vector3,
+): THREE.Vector3 {
   const { W, H, D, RB, RT, ZIP_Y } = LB
   const r = radiusAt(cy)
 
@@ -86,9 +98,14 @@ export function softSurface(cx: number, cy: number, cz: number, face: Face, out:
   const u = (a: number, half: number) => Math.min(1, Math.abs(a) / half)
   // the cap is puffier than the bottom compartment
   const capPuff = 1 + 0.9 * smoothstep(ZIP_Y, H, cy)
-  if (face === 'pz' || face === 'nz') bulge = 0.5 * capPuff * (1 - u(cx, W / 2) ** 2) * (1 - u(cy - H / 2, H / 2) ** 2)
-  else if (face === 'px' || face === 'nx') bulge = 0.42 * capPuff * (1 - u(cz, D / 2) ** 2) * (1 - u(cy - H / 2, H / 2) ** 2)
-  else if (face === 'py') bulge = 1.45 * (1 - u(cx, W / 2) ** 2) * (1 - u(cz, D / 2) ** 1.6)
+  if (face === 'pz' || face === 'nz')
+    bulge =
+      0.5 * capPuff * (1 - u(cx, W / 2) ** 2) * (1 - u(cy - H / 2, H / 2) ** 2)
+  else if (face === 'px' || face === 'nx')
+    bulge =
+      0.42 * capPuff * (1 - u(cz, D / 2) ** 2) * (1 - u(cy - H / 2, H / 2) ** 2)
+  else if (face === 'py')
+    bulge = 1.45 * (1 - u(cx, W / 2) ** 2) * (1 - u(cz, D / 2) ** 1.6)
 
   // 3. the flat front pocket swells a little with whatever is in it
   if (face === 'pz') {
@@ -99,13 +116,18 @@ export function softSurface(cx: number, cy: number, cz: number, face: Face, out:
   // 4. lumps, wrinkles, and puckering just above the zipper
   const nearZip = smoothstep(0.35, 1.0, Math.abs(cy - ZIP_Y))
   const floor = smoothstep(0.0, 1.6, cy)
-  let lump = 0.3 * vnoise(cx * 0.2 + 3.1, cy * 0.2, cz * 0.2) + 0.07 * vnoise(cx * 0.9, cy * 0.9 + 7.7, cz * 0.9)
+  let lump =
+    0.3 * vnoise(cx * 0.2 + 3.1, cy * 0.2, cz * 0.2) +
+    0.07 * vnoise(cx * 0.9, cy * 0.9 + 7.7, cz * 0.9)
   lump *= nearZip * floor
   let pucker = 0
   if (face !== 'py' && face !== 'ny') {
     const along = face === 'pz' || face === 'nz' ? cx : cz
     const band = Math.exp(-(((cy - (ZIP_Y + 1.25)) / 0.75) ** 2))
-    pucker = 0.17 * band * Math.sin(along * 2.2 + 2.6 * vnoise(along * 0.4, cy * 0.3, 1.3))
+    pucker =
+      0.17 *
+      band *
+      Math.sin(along * 2.2 + 2.6 * vnoise(along * 0.4, cy * 0.3, 1.3))
   }
   out.addScaledVector(tmpN, bulge + lump + pucker)
 
@@ -138,7 +160,13 @@ const tmpRest = new THREE.Vector3()
  * and the side walls pinch in slightly. Returns the per-point angle so
  * normals can be rotated to match.
  */
-export function deformLid(rx: number, ry: number, rz: number, pose: LidPose, out: THREE.Vector3): number {
+export function deformLid(
+  rx: number,
+  ry: number,
+  rz: number,
+  pose: LidPose,
+  out: THREE.Vector3,
+): number {
   const dy = ry - HINGE.y
   const dz = rz - HINGE.z
   const d = Math.max(0, dy) + Math.max(0, dz) * 0.85
@@ -153,7 +181,11 @@ export function deformLid(rx: number, ry: number, rz: number, pose: LidPose, out
   // creasing as the walls lose the shape the zipper was holding
   const o = pose.open
   y -= 3.4 * o * far * far * Math.max(0, Math.sin(a))
-  const crumple = o * w * (0.85 * vnoise(rx * 0.2 + 9.1, ry * 0.2, rz * 0.2) + 0.25 * vnoise(rx * 0.7, ry * 0.7 + 4.4, rz * 0.7))
+  const crumple =
+    o *
+    w *
+    (0.85 * vnoise(rx * 0.2 + 9.1, ry * 0.2, rz * 0.2) +
+      0.25 * vnoise(rx * 0.7, ry * 0.7 + 4.4, rz * 0.7))
   y += crumple * 0.6
   let zz = z + crumple * (0.4 + far)
   // end walls sag outward a little at the free edge
@@ -166,7 +198,13 @@ export function deformLid(rx: number, ry: number, rz: number, pose: LidPose, out
 }
 
 /** Rotate a normal about +x by -a (matches deformLid's rotation). */
-export function rotateNormal(nx: number, ny: number, nz: number, a: number, out: THREE.Vector3): THREE.Vector3 {
+export function rotateNormal(
+  nx: number,
+  ny: number,
+  nz: number,
+  a: number,
+  out: THREE.Vector3,
+): THREE.Vector3 {
   const c = Math.cos(a)
   const s = Math.sin(a)
   return out.set(nx, ny * c + nz * s, -ny * s + nz * c)

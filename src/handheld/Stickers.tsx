@@ -16,7 +16,11 @@ export const STICKER_URLS = {
  * device. A faint, slowly moving emissive term stands in for the glitter.
  */
 export function Stickers() {
-  const [one, two, planet] = useTexture([STICKER_URLS.one, STICKER_URLS.two, STICKER_URLS.planet])
+  const [one, two, planet] = useTexture([
+    STICKER_URLS.one,
+    STICKER_URLS.two,
+    STICKER_URLS.planet,
+  ])
   useMemo(() => {
     for (const t of [one, two, planet]) {
       t.colorSpace = THREE.SRGBColorSpace
@@ -26,14 +30,52 @@ export function Stickers() {
 
   return (
     <group>
-      <Sticker map={one} x={STICKER_1.x} y={STICKER_1.y} w={STICKER_1.size} h={STICKER_1.size} phase={0} />
-      <Sticker map={two} x={STICKER_2.x} y={STICKER_2.y} w={STICKER_2.size} h={STICKER_2.size} phase={2.1} />
-      <Sticker map={planet} x={PLANET.x} y={PLANET.y} w={PLANET.w} h={PLANET.h} rot={PLANET.rot} phase={4.2} />
+      <Sticker
+        map={one}
+        x={STICKER_1.x}
+        y={STICKER_1.y}
+        w={STICKER_1.size}
+        h={STICKER_1.size}
+        phase={0}
+      />
+      <Sticker
+        map={two}
+        x={STICKER_2.x}
+        y={STICKER_2.y}
+        w={STICKER_2.size}
+        h={STICKER_2.size}
+        phase={2.1}
+      />
+      <Sticker
+        map={planet}
+        x={PLANET.x}
+        y={PLANET.y}
+        w={PLANET.w}
+        h={PLANET.h}
+        rot={PLANET.rot}
+        phase={4.2}
+      />
     </group>
   )
 }
 
-function Sticker({ map, x, y, w, h, rot = 0, phase }: { map: THREE.Texture; x: number; y: number; w: number; h: number; rot?: number; phase: number }) {
+function Sticker({
+  map,
+  x,
+  y,
+  w,
+  h,
+  rot = 0,
+  phase,
+}: {
+  map: THREE.Texture
+  x: number
+  y: number
+  w: number
+  h: number
+  rot?: number
+  phase: number
+}) {
   const mat = useRef<THREE.MeshStandardMaterial>(null)
   useFrame(({ clock }) => {
     const m = mat.current

@@ -2,7 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AudioEngine } from './audio/engine'
 import { dismissBoot } from './boot'
 import { createAnim } from './experience/anim'
-import { ExperienceStore, prefersReducedMotion, useExperience } from './experience/store'
+import {
+  ExperienceStore,
+  prefersReducedMotion,
+  useExperience,
+} from './experience/store'
 import { GameController, type Action } from './game/controller'
 import { LEVEL_01 } from './game/level'
 import { GameStore, useGameState } from './game/store'
@@ -15,7 +19,8 @@ import { Scene } from './scene/Scene'
 
 const SEEN_KEY = 'juiced.introSeen'
 /** Touch-first devices get "tap" wording and no keyboard mentions. */
-const TOUCH = typeof window !== 'undefined' && window.matchMedia?.('(hover: none)').matches
+const TOUCH =
+  typeof window !== 'undefined' && window.matchMedia?.('(hover: none)').matches
 const VERB = TOUCH ? 'Tap' : 'Click'
 const readSeen = () => {
   try {
@@ -30,7 +35,11 @@ const readSeen = () => {
  * (store, controller, audio, renderer) are the same ones Implementation 02
  * built; the experience store only decides where the device is.
  */
-export default function ExperienceApp({ startInHand = false }: { startInHand?: boolean }) {
+export default function ExperienceApp({
+  startInHand = false,
+}: {
+  startInHand?: boolean
+}) {
   const reduced = useMemo(() => prefersReducedMotion(), [])
   const game = useMemo(() => {
     const store = new GameStore(LEVEL_01, 'off')
@@ -43,7 +52,14 @@ export default function ExperienceApp({ startInHand = false }: { startInHand?: b
     parts.subscribe(() => controller.setPowerBlocked(parts.anyOut()))
     return { store, engine, controller, gameCanvas, renderer, parts }
   }, [])
-  const exp = useMemo(() => new ExperienceStore(startInHand ? 'handheldActive' : 'lunchboxClosed', reduced), [startInHand, reduced])
+  const exp = useMemo(
+    () =>
+      new ExperienceStore(
+        startInHand ? 'handheldActive' : 'lunchboxClosed',
+        reduced,
+      ),
+    [startInHand, reduced],
+  )
   const anim = useMemo(() => {
     const a = createAnim()
     a.idle = reduced ? 0 : 1
@@ -133,7 +149,8 @@ export default function ExperienceApp({ startInHand = false }: { startInHand?: b
       putBack: () => {
         if (!exp.putBack()) return
         // After a win, putting it back ends the visit: the bag zips itself shut.
-        if (wonRef.current || game.store.get().phase === 'won') packRef.current = true
+        if (wonRef.current || game.store.get().phase === 'won')
+          packRef.current = true
         setFlipped(false)
         game.parts.reseatAll()
         withAudio(() => {
@@ -154,7 +171,11 @@ export default function ExperienceApp({ startInHand = false }: { startInHand?: b
     if (gameState.wonAt === null) return
     wonRef.current = true
     if (reduced || flippedRef.current || exp.state !== 'handheldActive') return
-    game.parts.spawn({ origin: [0, LCD.y - LCD.h / 2, FRONT_Z], side: 'front', count: 14 })
+    game.parts.spawn({
+      origin: [0, LCD.y - LCD.h / 2, FRONT_Z],
+      side: 'front',
+      count: 14,
+    })
   }, [gameState.wonAt, game, exp, reduced])
 
   // 2. Put back after a win: once it's lying in the tray, zip the bag shut.
@@ -162,11 +183,14 @@ export default function ExperienceApp({ startInHand = false }: { startInHand?: b
     if (snap.state !== 'lunchboxOpen' || !packRef.current) return
     packRef.current = false
     wonRef.current = false
-    const id = setTimeout(() => {
-      if (exp.state !== 'lunchboxOpen') return
-      setPacked(true)
-      actions.close()
-    }, reduced ? 150 : 500)
+    const id = setTimeout(
+      () => {
+        if (exp.state !== 'lunchboxOpen') return
+        setPacked(true)
+        actions.close()
+      },
+      reduced ? 150 : 500,
+    )
     return () => clearTimeout(id)
   }, [snap.state, exp, actions, reduced])
 
@@ -183,7 +207,10 @@ export default function ExperienceApp({ startInHand = false }: { startInHand?: b
 
   useEffect(() => {
     const { controller, store } = game
-    const detach = attachKeyboard(value.press, () => void controller.ensureAudio())
+    const detach = attachKeyboard(
+      value.press,
+      () => void controller.ensureAudio(),
+    )
     const extra = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return
       if (!readyRef.current) return
@@ -229,7 +256,11 @@ export default function ExperienceApp({ startInHand = false }: { startInHand?: b
   const off = gameState.power === 'off'
   const missing = partsState.cart
   // First time at the controls: say what the puzzle is until the first run.
-  const showGoal = gameState.power === 'on' && gameState.phase === 'edit' && gameState.runs === 0 && !flipped
+  const showGoal =
+    gameState.power === 'on' &&
+    gameState.phase === 'edit' &&
+    gameState.runs === 0 &&
+    !flipped
   const won = gameState.power === 'on' && gameState.phase === 'won' && !flipped
 
   return (
@@ -283,10 +314,18 @@ export default function ExperienceApp({ startInHand = false }: { startInHand?: b
 
       {s === 'handheldActive' && (
         <>
-          <button className={`hud-back ${won ? 'is-cta' : ''}`} onClick={actions.putBack} title="Esc">
+          <button
+            className={`hud-back ${won ? 'is-cta' : ''}`}
+            onClick={actions.putBack}
+            title="Esc"
+          >
             ← Put it back
           </button>
-          {off && missing && <p className="hud-hint">{VERB} the cartridge to slide it back in, then power on</p>}
+          {off && missing && (
+            <p className="hud-hint">
+              {VERB} the cartridge to slide it back in, then power on
+            </p>
+          )}
           {off && !missing && !flipped && (
             <p className="hud-hint">
               {TOUCH
@@ -294,23 +333,39 @@ export default function ExperienceApp({ startInHand = false }: { startInHand?: b
                 : 'Click the glowing switch on the top edge, click Power, or press P'}
             </p>
           )}
-          {won && <p className="hud-hint is-win">Juiced! Remix your tune, or put the handheld back to pack up.</p>}
+          {won && (
+            <p className="hud-hint is-win">
+              Juiced! Remix your tune, or put the handheld back to pack up.
+            </p>
+          )}
           {showGoal && (
             <p className="hud-hint">
-              Each note moves the drop to its row. Catch all three fruit in one run, then{' '}
-              {TOUCH ? 'tap Start (the right small button).' : 'press Start (Enter).'}
+              Each note moves the drop to its row. Catch all three fruit in one
+              run, then{' '}
+              {TOUCH
+                ? 'tap Start (the right small button).'
+                : 'press Start (Enter).'}
             </p>
           )}
           <nav className="hud-bar" aria-label="Device">
-            <button className={`hud-btn ${off ? '' : 'is-on'}`} onClick={value.togglePower} aria-pressed={!off}>
+            <button
+              className={`hud-btn ${off ? '' : 'is-on'}`}
+              onClick={value.togglePower}
+              aria-pressed={!off}
+            >
               <span className="led" aria-hidden /> Power
             </button>
-            <button className="hud-btn" onClick={() => flipTo(!flipped)} aria-pressed={flipped}>
+            <button
+              className="hud-btn"
+              onClick={() => flipTo(!flipped)}
+              aria-pressed={flipped}
+            >
               {flipped ? 'Show front' : 'Show back'}
             </button>
           </nav>
           <p className="hud-keys">
-            Arrows · Z = A · X = B · Enter = Start · Shift = Select · P = Power · F = Flip · Esc = Put back
+            Arrows · Z = A · X = B · Enter = Start · Shift = Select · P = Power
+            · F = Flip · Esc = Put back
           </p>
         </>
       )}
