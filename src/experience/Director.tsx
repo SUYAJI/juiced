@@ -113,7 +113,18 @@ export function Director({
         anim.hoverDevice) *
       ease
 
-    if (snap.state !== 'handheldActive') gl.shadowMap.needsUpdate = true
+    // Shadows are redrawn while anything that casts one moves: through each
+    // transition, a moment after it (the zipper pull swings), and while a
+    // hover lifts the bag or the handheld. At rest they stay as they are.
+    const boxTo = snap.state === 'lunchboxClosed' ? anim.hoverBoxTarget : 0
+    const deviceTo = snap.state === 'lunchboxOpen' ? anim.hoverDeviceTarget : 0
+    const atRest =
+      (snap.state === 'lunchboxClosed' || snap.state === 'lunchboxOpen') &&
+      t > 1.5 &&
+      Math.abs(anim.hoverBox - boxTo) < 0.002 &&
+      Math.abs(anim.hoverDevice - deviceTo) < 0.002
+    if (snap.state !== 'handheldActive' && !atRest)
+      gl.shadowMap.needsUpdate = true
 
     // ---- camera
     if (!controls) return

@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useMemo, useRef } from 'react'
+import { Suspense, useEffect, useRef } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Environment, Lightformer, OrbitControls } from '@react-three/drei'
 import * as THREE from 'three'
@@ -10,6 +10,8 @@ import { DeviceCarrier } from '../experience/DeviceCarrier'
 import { Director } from '../experience/Director'
 import type { ExperienceStore } from '../experience/store'
 import { FOV } from '../experience/views'
+import { Cafeteria, CAFETERIA_COLORS } from './Cafeteria'
+import { ScenePasses } from './ScenePasses'
 
 interface Props {
   value: HandheldContextValue
@@ -24,7 +26,7 @@ interface Props {
 }
 
 /**
- * One continuous scene: the lunchbox on a neutral surface, and the
+ * One continuous scene: the lunchbox on a cafeteria table, and the
  * handheld, which is carried out of the tray into the play position.
  */
 export function Scene({
@@ -45,7 +47,7 @@ export function Scene({
       className="stage"
       dpr={[1, 2]}
       shadows="percentage"
-      camera={{ fov: FOV, position: [30, 30, 60], near: 1, far: 600 }}
+      camera={{ fov: FOV, position: [30, 30, 60], near: 1, far: 2200 }}
       gl={{ antialias: true, preserveDrawingBuffer: true }}
       onCreated={({ gl }) => {
         gl.toneMapping = THREE.ACESFilmicToneMapping
@@ -87,26 +89,35 @@ export function Scene({
           />
         </Environment>
 
-        <Surface />
+        <color attach="background" args={[CAFETERIA_COLORS.wall]} />
+        <fog attach="fog" args={[CAFETERIA_COLORS.wall, 320, 1500]} />
 
-        <Suspense fallback={null}>
-          <Lunchbox
-            anim={anim}
-            onBoxClick={(part) => {
-              if (exp.state === 'lunchboxClosed') onOpen()
-              else if (exp.state === 'lunchboxOpen' && part === 'lid') onClose()
-            }}
-            onHover={(over) => {
-              anim.hoverBoxTarget = over ? 1 : 0
-              const s = exp.state
-              document.body.style.cursor =
-                over && (s === 'lunchboxClosed' || s === 'lunchboxOpen')
-                  ? 'pointer'
-                  : 'auto'
-            }}
-          />
-          <ReadySignal onReady={onReady} />
-        </Suspense>
+        {/* everything behind the handheld, which goes out of focus in play;
+            the room is drawn at a lower resolution (see ScenePasses) */}
+        <group name="backdrop">
+          <Cafeteria />
+          <group name="lunchbox">
+            <Suspense fallback={null}>
+              <Lunchbox
+                anim={anim}
+                onBoxClick={(part) => {
+                  if (exp.state === 'lunchboxClosed') onOpen()
+                  else if (exp.state === 'lunchboxOpen' && part === 'lid')
+                    onClose()
+                }}
+                onHover={(over) => {
+                  anim.hoverBoxTarget = over ? 1 : 0
+                  const s = exp.state
+                  document.body.style.cursor =
+                    over && (s === 'lunchboxClosed' || s === 'lunchboxOpen')
+                      ? 'pointer'
+                      : 'auto'
+                }}
+              />
+              <ReadySignal onReady={onReady} />
+            </Suspense>
+          </group>
+        </group>
 
         <DeviceCarrier exp={exp} anim={anim} onPick={onPick}>
           <Rig flipped={flipped} exp={exp} anim={anim}>
@@ -122,6 +133,7 @@ export function Scene({
           rotateSpeed={0.5}
         />
         <Director exp={exp} anim={anim} />
+        <ScenePasses exp={exp} />
         <ProjectHelper />
       </HandheldContext.Provider>
     </Canvas>
@@ -134,9 +146,11 @@ export function Scene({
  */
 function ReadySignal({ onReady }: { onReady: () => void }) {
   const frames = useRef(0)
-  useFrame(() => {
-    if (frames.current > 2) return
+  useFrame(({ gl }) => {
+    if (frames.current > 10) return
     frames.current += 1
+    // the lunchbox has just arrived: give it its shadows, even at rest
+    gl.shadowMap.needsUpdate = true
     if (frames.current === 2) onReady()
   })
   return null
@@ -157,7 +171,7 @@ function Lights({ mobile }: { mobile: boolean }) {
   const size = mobile ? 1024 : 2048
   return (
     <>
-      <hemisphereLight args={['#fff4e6', '#3b3236', 0.55]} />
+      <hemisphereLight args={['#fff6e8', '#d8cbb2', 0.85]} />
       <directionalLight
         ref={key}
         position={[-26, 46, 34]}
@@ -166,15 +180,15 @@ function Lights({ mobile }: { mobile: boolean }) {
         castShadow
         shadow-mapSize-width={size}
         shadow-mapSize-height={size}
-        shadow-camera-left={-26}
-        shadow-camera-right={26}
-        shadow-camera-top={26}
-        shadow-camera-bottom={-26}
+        shadow-camera-left={-48}
+        shadow-camera-right={48}
+        shadow-camera-top={48}
+        shadow-camera-bottom={-48}
         shadow-camera-near={10}
         shadow-camera-far={140}
         shadow-bias={-0.0004}
         shadow-normalBias={0.04}
-        shadow-radius={5}
+        shadow-radius={3}
       />
       <directionalLight
         position={[28, 14, 18]}
@@ -187,40 +201,6 @@ function Lights({ mobile }: { mobile: boolean }) {
         color="#ffffff"
       />
     </>
-  )
-}
-
-/** A plain matte surface that fades out into the page background. */
-function Surface() {
-  const alpha = useMemo(() => {
-    const c = document.createElement('canvas')
-    c.width = c.height = 256
-    const ctx = c.getContext('2d')!
-    const g = ctx.createRadialGradient(128, 128, 0, 128, 128, 128)
-    g.addColorStop(0, '#ffffff')
-    g.addColorStop(0.45, '#ffffff')
-    g.addColorStop(1, '#000000')
-    ctx.fillStyle = g
-    ctx.fillRect(0, 0, 256, 256)
-    return new THREE.CanvasTexture(c)
-  }, [])
-  useEffect(() => () => alpha.dispose(), [alpha])
-  return (
-    <mesh
-      rotation-x={-Math.PI / 2}
-      position={[0, -0.01, -4]}
-      receiveShadow
-      raycast={() => null}
-    >
-      <circleGeometry args={[95, 72]} />
-      <meshStandardMaterial
-        color="#8a8078"
-        roughness={0.95}
-        alphaMap={alpha}
-        transparent
-        depthWrite={false}
-      />
-    </mesh>
   )
 }
 
