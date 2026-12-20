@@ -22,9 +22,14 @@ SRC = os.path.join(ROOT, 'assets-src', 'music')
 OUT = os.path.join(ROOT, 'public', 'music')
 
 # id, source file, loudness target (LUFS). The menus sit a little lower.
+# All five are by Juhani Junkala (CC0): "5 Chiptunes (Action)" and
+# "4 Chiptunes (Adventure)" from opengameart.org, the OGGs turned to WAV.
 TRACKS = [
-    ('theme', 'WayneBrady.wav', -16),
-    ('menu', 'Bubbles.wav', -18),
+    ('theme', 'ending.wav', -16),
+    ('menu', 'stage-select.wav', -18),
+    ('lunch', 'stage-1.wav', -16),
+    ('recess', 'stage-2.wav', -16),
+    ('clear', 'title-screen.wav', -16),
 ]
 
 MAGIC = b'PJPM'
@@ -51,8 +56,8 @@ def main() -> None:
                 [
                     'ffmpeg', '-v', 'error', '-y', '-i', src,
                     '-af', f'loudnorm=I={lufs}:TP=-1.5:LRA=11',
-                    '-ar', str(rate), '-ac', '1',
-                    '-c:a', 'libmp3lame', '-b:a', '64k', mp3,
+                    '-ar', str(rate),
+                    '-c:a', 'libmp3lame', '-b:a', '96k', mp3,
                 ],
                 check=True,
             )

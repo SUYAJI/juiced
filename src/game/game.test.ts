@@ -4,7 +4,7 @@ import { buildChart } from './chart'
 import { DEV_SPLASH_MS, LATE_WINDOW, PUB_SPLASH_MS } from './constants'
 import { GameController, type Action, type Sound } from './controller'
 import { accuracy, gradeFor, settle } from './judge'
-import { STAGES, songSeconds, stepSeconds, type MusicId } from './songs'
+import { STAGES, stageSeconds, stepSeconds, type MusicId } from './songs'
 import { GameStore } from './store'
 
 /** A stand-in for the Tone.js engine: records calls, and song time is set by hand. */
@@ -189,7 +189,7 @@ describe('the cartridge', () => {
     const run = store.get().run!
     expect(run.miss).toBe(0)
     expect(run.popped).toBe(run.chart.length)
-    setTime(songSeconds(STAGES[0]) + 1)
+    setTime(stageSeconds(STAGES[0]) + 1)
     controller.tick(5000)
     const s = store.get()
     expect(s.screen).toBe('results')
@@ -226,7 +226,7 @@ describe('the cartridge', () => {
       controller.tick(0)
     }
     expect(run.popped).toBe(onRow)
-    setTime(songSeconds(STAGES[0]) + 1)
+    setTime(stageSeconds(STAGES[0]) + 1)
     controller.tick(5000)
     const s = store.get()
     expect(s.screen).toBe('results')

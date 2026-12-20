@@ -1,7 +1,7 @@
 import * as Tone from 'tone'
 import { TRACKS, type TrackId } from '../game/songs'
 
-// Plays the recorded title and menu music. The files are packed by
+// Plays the recorded music: title, menus, the two rounds, round clear. The files are packed by
 // tools/pack_music.py: base64 text of a short header, then MP3 bytes
 // scrambled so the file isn't playable or downloadable as audio as it sits. It is undone
 // here before decoding. This isn't encryption, only a lock on the door.
@@ -53,19 +53,19 @@ async function load(id: TrackId): Promise<Loaded> {
 }
 
 export class TrackPlayer {
-  private player: Tone.Player
+  /** The player for the current track. Each play gets its own. */
+  private player: Tone.Player | null = null
   private cache = new Map<TrackId, Promise<Loaded | null>>()
   /** Tone needs each start strictly later than the one before. */
   private lastStart = 0
   /** The track asked for most recently, playing or still loading. */
   current: TrackId | null = null
+  /** Context time the current play began at, less any time spent paused. */
+  private began: number | null = null
+  private pausedAt: number | null = null
+  private loaded: Loaded | null = null
 
-  constructor(out: Tone.ToneAudioNode) {
-    this.player = new Tone.Player().connect(out)
-    this.player.loop = true
-    this.player.fadeIn = 0.02
-    this.player.fadeOut = 0.12
-  }
+  constructor(private out: Tone.ToneAudioNode) {}
 
   private get(id: TrackId): Promise<Loaded | null> {
     let p = this.cache.get(id)
@@ -85,25 +85,77 @@ export class TrackPlayer {
     ids.forEach((id) => void this.get(id))
   }
 
-  play(id: TrackId): void {
+  /** Start a track from the top. Rounds play once; everything else loops. */
+  play(id: TrackId, loop = true): void {
     this.stop()
     this.current = id
     void this.get(id).then((t) => {
       if (!t || this.current !== id) return
-      const p = this.player
-      if (p.state === 'started') p.stop()
-      p.buffer = t.buffer
+      this.loaded = t
+      // A new player each time: changing `loop` on one that is still fading
+      // out cancels its stop, and the old track would play on underneath.
+      const p = new Tone.Player(t.buffer).connect(this.out)
+      p.fadeIn = 0.02
+      p.fadeOut = 0.12
+      p.loop = loop
       p.loopStart = t.start
       p.loopEnd = t.end
-      const at = Math.max(Tone.now() + 0.02, this.lastStart + 0.005)
-      this.lastStart = at
-      p.start(at, t.start)
+      this.player = p
+      this.startAt(0)
     })
+  }
+
+  private startAt(position: number): void {
+    const t = this.loaded
+    const p = this.player
+    if (!t || !p) return
+    if (p.state === 'started') p.stop()
+    const at = Math.max(Tone.now() + 0.02, this.lastStart + 0.005)
+    this.lastStart = at
+    if (p.loop) p.start(at, t.start + position)
+    else
+      p.start(at, t.start + position, Math.max(0, t.end - t.start - position))
+    this.began = at - position
+    this.pausedAt = null
+  }
+
+  /** Fade the current player out, then let go of it. */
+  private silence(): void {
+    const p = this.player
+    if (!p) return
+    if (p.state === 'started')
+      p.stop(Math.max(Tone.now(), this.lastStart + 0.001))
+  }
+
+  pause(): void {
+    if (this.began === null || this.pausedAt !== null) return
+    this.pausedAt = Math.max(0, Tone.immediate() - this.began)
+    this.silence()
+  }
+
+  resume(): void {
+    if (this.pausedAt === null) return
+    this.startAt(this.pausedAt)
+  }
+
+  /**
+   * Seconds since the current play began, at context time `at`. It keeps
+   * counting after a one-shot track ends, and is 0 until the track starts.
+   */
+  time(at: number): number {
+    if (this.began === null) return 0
+    if (this.pausedAt !== null) return this.pausedAt
+    return Math.max(0, at - this.began)
   }
 
   stop(): void {
     this.current = null
-    if (this.player.state === 'started')
-      this.player.stop(Math.max(Tone.now(), this.lastStart + 0.001))
+    this.began = null
+    this.pausedAt = null
+    this.loaded = null
+    this.silence()
+    const old = this.player
+    this.player = null
+    if (old) setTimeout(() => old.dispose(), 500)
   }
 }

@@ -27,7 +27,7 @@ In the lunchbox, Enter opens it and picks up the handheld, Esc puts it back. Aft
 
 ## Sound
 
-The round music and jingles run on Tone.js, kept to what a Game Boy Color could play: two pulse channels for the melody and harmony, a triangle wave for the bass, and noise for the drums. Round 1 opens with the Westminster chimes, like a school bell. The title and menu music are two recorded tracks from Duckhive's CC0 Game Music Volume 1, renamed in the Sound Test to fit the game. Each part of the handheld also has its own quieter sound: the D-pad clicks, the A and B buttons thud, the power switch slides, the cartridge scrapes out and clicks in, and the lunchbox zipper rattles.
+The music is by Juhani Junkala, from his CC0 packs [5 Chiptunes (Action)](https://opengameart.org/content/5-chiptunes-action) and [4 Chiptunes (Adventure)](https://opengameart.org/content/4-chiptunes-adventure), renamed in the Sound Test to fit the game. Each round is one play of its track, and the bubbles arrive on its beat. The menu blips, the pops, and the short stings on the logo screens are made in the browser with Tone.js. Each part of the handheld also has its own quieter sound: the D-pad clicks, the A and B buttons thud, the power switch slides, the cartridge scrapes out and clicks in, and the lunchbox zipper rattles.
 
 ## Running it
 
@@ -47,7 +47,7 @@ python3 tools/extract_lunchbox_decals.py
 python3 tools/bake_lunchbox_textures.py
 ```
 
-The title and menu music are packed into `public/music` from source files that aren't kept in the repo:
+The music is packed into `public/music` from source files that aren't kept in the repo:
 
 ```sh
 python3 tools/pack_music.py

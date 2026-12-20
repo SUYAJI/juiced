@@ -48,7 +48,7 @@ const HOP_MS = 90
 
 /** Top of the platform for a row, spread evenly over the stage. */
 function rowTop(stage: number, r: number): number {
-  const [top, bottom] = STAGES[stage].rows!
+  const [top, bottom] = STAGES[stage].rows
   const spacing = bottom - top + 1 === 4 ? 24 : 30
   return 112 - (bottom - r) * spacing
 }
@@ -104,7 +104,7 @@ export function drawStage(
 ): void {
   const p = STAGE_PAL[run.stage]
   const song = STAGES[run.stage]
-  const [top, bottom] = song.rows!
+  const [top, bottom] = song.rows
   fill(ctx, C.black)
 
   // walls, floor and the platforms Pip hops between

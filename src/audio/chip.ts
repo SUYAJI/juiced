@@ -118,36 +118,29 @@ export class ChipPlayer {
     return this.current
   }
 
-  /**
-   * Start a song from the top. `auto` plays its melody too (title theme,
-   * jingles, the sound test); otherwise the bars marked for play are left
-   * to the player.
-   */
-  play(song: Song, auto: boolean): void {
+  /** Play a sting from the top. */
+  play(song: Song): void {
     this.stop()
     this.current = song
     const tr = Tone.getTransport()
     tr.bpm.value = song.bpm
     const dt = stepSeconds(song)
     const bars = song.lead.length
-    const [from, to] = song.play ?? [0, 0]
 
     for (let b = 0; b < bars; b++) {
       const base = b * 16 * dt
       // melody
-      if (auto || b < from || b >= to) {
-        const steps = parseBar(song.lead[b])
-        steps.forEach((tok, s) => {
-          if (!tok) return
-          let len = 1
-          while (s + len < 16 && !steps[s + len] && len < 4) len++
-          const note = tok.note
-          tr.schedule(
-            (t) => this.lead.triggerAttackRelease(note, len * dt * 0.9, t, 0.9),
-            base + s * dt,
-          )
-        })
-      }
+      const steps = parseBar(song.lead[b])
+      steps.forEach((tok, s) => {
+        if (!tok) return
+        let len = 1
+        while (s + len < 16 && !steps[s + len] && len < 4) len++
+        const note = tok.note
+        tr.schedule(
+          (t) => this.lead.triggerAttackRelease(note, len * dt * 0.9, t, 0.9),
+          base + s * dt,
+        )
+      })
       // harmony and bass from the chords
       const names = song.chords[b].split(' ')
       names.forEach((name, half) => {
@@ -221,11 +214,6 @@ export class ChipPlayer {
       )
     }
 
-    if (song.loop) {
-      tr.loop = true
-      tr.loopStart = 0
-      tr.loopEnd = bars * 16 * dt
-    }
     tr.start(Tone.now() + 0.06, 0)
   }
 
@@ -322,7 +310,7 @@ export class ChipPlayer {
  * Audio-context time of the sound reaching the speakers at `perfNow`
  * (a performance.now() reading), so judging lines up with what is heard.
  */
-function heardAt(perfNow: number): number {
+export function heardAt(perfNow: number): number {
   const raw = Tone.getContext().rawContext as unknown as {
     currentTime: number
     outputLatency?: number

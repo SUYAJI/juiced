@@ -12,7 +12,7 @@ import { emptySave, writeSave, type SaveData } from './save'
 import {
   MUSIC_LIST,
   STAGES,
-  songSeconds,
+  stageSeconds,
   type MusicId,
   type TrackId,
 } from './songs'
@@ -36,7 +36,7 @@ export interface Sound {
   powerSwitch(): void
   powerDown(): void
   bootChime(time: number): void
-  playSong(id: MusicId, opts?: { auto?: boolean }): void
+  playSong(id: MusicId, opts?: { once?: boolean }): void
   stopSong(): void
   pauseSong(): void
   resumeSong(): void
@@ -356,7 +356,7 @@ export class GameController {
       }
       case 'a':
         if (s.soundRow === 0) {
-          this.engine.playSong(MUSIC_LIST[s.musicNo], { auto: true })
+          this.engine.playSong(MUSIC_LIST[s.musicNo])
           this.store.set({ soundPlaying: s.musicNo })
         } else {
           this.engine.chip(SE_KINDS[s.seNo])
@@ -420,7 +420,7 @@ export class GameController {
     const chart = CHARTS[stage]
     const song = STAGES[stage]
     const now = performance.now()
-    const startRow = chart.length ? chart[0].row : song.rows![1]
+    const startRow = chart.length ? chart[0].row : song.rows[1]
     const run: Run = {
       stage,
       chart,
@@ -440,8 +440,8 @@ export class GameController {
       cleared: null,
     }
     this.go('stage', { run, result: null })
-    // the song plays its own melody; Pip only has to be in the right place
-    this.engine.playSong(song.id, { auto: true })
+    // the round is one play of its track; Pip only has to be in the right place
+    this.engine.playSong(song.track, { once: true })
   }
 
   private stageInput(action: Action, now: number): void {
@@ -476,7 +476,7 @@ export class GameController {
     // In a round only up and down do anything: Pip pops a bubble by being
     // on its row when it reaches him.
     if (action !== 'up' && action !== 'down') return
-    const [top, bottom] = STAGES[run.stage].rows!
+    const [top, bottom] = STAGES[run.stage].rows
     const row = Math.max(
       top,
       Math.min(bottom, run.row + (action === 'up' ? -1 : 1)),
@@ -528,7 +528,7 @@ export class GameController {
     const song = STAGES[run.stage]
     if (
       run.doneAt !== null &&
-      this.engine.songTime(now) >= songSeconds(song) + 0.4
+      this.engine.songTime(now) >= stageSeconds(song) + 0.4
     )
       this.finishStage(run)
   }

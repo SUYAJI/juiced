@@ -1,7 +1,7 @@
 import * as Tone from 'tone'
 import type { ChipSfx, Sound } from '../game/controller'
 import { SONGS, isTrack, type MusicId } from '../game/songs'
-import { ChipPlayer } from './chip'
+import { ChipPlayer, heardAt } from './chip'
 import { TrackPlayer } from './tracks'
 import { levelToDb, loadVolume, type VolumeSetting } from './volume'
 
@@ -54,7 +54,7 @@ export class AudioEngine implements Sound {
     this.applyVolume(0)
     this.chipPlayer = new ChipPlayer(master)
     this.tracks = new TrackPlayer(master)
-    this.tracks.preload(['theme', 'menu'])
+    this.tracks.preload(['theme', 'menu', 'lunch', 'recess', 'clear'])
 
     // Tactile layer, kept well under the music.
     const fx = new Tone.Volume(-4).connect(master)
@@ -136,16 +136,16 @@ export class AudioEngine implements Sound {
     return this.tracks.current ?? this.chipPlayer.song?.id ?? null
   }
 
-  playSong(id: MusicId, opts: { auto?: boolean } = {}): void {
+  /** Start a piece of music. `once` plays a recorded track without looping. */
+  playSong(id: MusicId, opts: { once?: boolean } = {}): void {
     if (!this.started) return
     if (isTrack(id)) {
       this.chipPlayer.stop()
-      this.tracks.play(id)
+      this.tracks.play(id, !opts.once)
       return
     }
     this.tracks.stop()
-    const song = SONGS[id]
-    this.chipPlayer.play(song, opts.auto ?? !song.play)
+    this.chipPlayer.play(SONGS[id])
   }
 
   stopSong(): void {
@@ -155,15 +155,22 @@ export class AudioEngine implements Sound {
   }
 
   pauseSong(): void {
-    if (this.started) this.chipPlayer.pause()
+    if (!this.started) return
+    this.chipPlayer.pause()
+    this.tracks.pause()
   }
 
   resumeSong(): void {
-    if (this.started) this.chipPlayer.resume()
+    if (!this.started) return
+    if (this.tracks.current) this.tracks.resume()
+    else this.chipPlayer.resume()
   }
 
   songTime(perfNow = performance.now()): number {
-    return this.started ? this.chipPlayer.time(perfNow) : 0
+    if (!this.started) return 0
+    return this.tracks.current
+      ? this.tracks.time(heardAt(perfNow))
+      : this.chipPlayer.time(perfNow)
   }
 
   chip(kind: ChipSfx): void {

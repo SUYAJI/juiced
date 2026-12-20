@@ -1,14 +1,10 @@
-// The cartridge's music, written like a tracker: 16 steps to a bar, one
-// line of melody per bar, one or two chords per bar, and a drum style per
-// bar. Harmony, bass and drums are generated from the chords, the way a
-// small sound driver would. All of it is original except the stage 1
-// intro, which plays the Westminster quarter chime (1793, public domain),
-// the tune most school bells ring.
-//
-// Melody tokens: a note name (C5, F#5), '.' for a rest. A trailing '*'
-// marks a berry bubble, worth double.
+// The cartridge's music. The title, menu, round and round-clear music are
+// recordings by Juhani Junkala (CC0), played from packed files. The short
+// stings (the two logo screens and the "too bad" one) are played by the
+// chip voices from the tracker-style lines below: 16 steps to a bar, a
+// note name (C5, F#5) or '.' for a rest.
 
-export type SongId = 'lunch' | 'recess' | 'clear' | 'fail' | 'dev' | 'pub'
+export type SongId = 'fail' | 'dev' | 'pub'
 
 export type DrumStyle =
   'none' | 'bell' | 'light' | 'beat' | 'drive' | 'fill' | 'end'
@@ -25,202 +21,9 @@ export interface Song {
   drums: DrumStyle[]
   bass: BassStyle
   harmony: HarmonyStyle
-  /** Bars [from, to) whose melody notes are bubbles; the rest plays itself. */
-  play?: [number, number]
-  /** Rows the chart may use, top to bottom. */
-  rows?: [number, number]
-  loop?: boolean
 }
 
-const fill = <T>(n: number, v: T): T[] => Array.from({ length: n }, () => v)
-
-// ---- stage 1 -------------------------------------------------------------
-
-const LUNCH: Song = {
-  id: 'lunch',
-  title: 'LUNCH BELL',
-  bpm: 100,
-  lead: [
-    // the bell
-    'E5 . . . D5 . . . C5 . . . G4 . . .',
-    'C5 . . . E5 . . . D5 . . . G4 . . .',
-    // A
-    'E5 . . . G5 . . . A5 . . . G5 . . .',
-    'E5 . . . C5 . . . D5 . . . E5 . . .',
-    'F5 . . . A5 . . . C6 . . . A5 . . .',
-    'G5 . . . . . . . D5 . . . G5 . . .',
-    'E5 . . . G5 . . . A5 . G5 . E5 . . .',
-    'C6 . . . A5 . . . G5 . . . E5 . . .',
-    'F5 . . . E5 . . . D5 . . . G5 . . .',
-    'C5 . . . . . . . . . . . . . . .',
-    // B
-    'A5 . A5 . C6 . . . A5 . G5 . F5 . . .',
-    'E5 . . . G5 . . . C6 . . . . . . .',
-    'A5 . A5 . C6 . . . D6 . C6 . A5 . . .',
-    'G5 . . . . . . . B5 . . . D6 . . .',
-    'C6 . B5 . A5 . . . E5 . . . A5 . . .',
-    'G5 . . . E5 . . . D5 . . . E5 . . .',
-    'F5 . . . A5 . . . G5 . . . B5 . . .',
-    'C6 . . . . . . . G5 . . . . . . .',
-    // A, once more
-    'E5 . . . G5 . . . A5 . G5 . E5 . . .',
-    'C6 . . . A5 . . . G5 . . . E5 . . .',
-    'F5 . . . E5 . . . D5 . . . G5 . . .',
-    'C5 . . . E5 . . . G5 . . . C6 . . .',
-    // the bell again
-    'E5 . . . D5 . . . C5 . . . G4 . . .',
-    'C5 . . . . . . . . . . . . . . .',
-  ],
-  chords: [
-    'C',
-    'G',
-    'C',
-    'Am',
-    'F',
-    'G',
-    'C',
-    'Am',
-    'Dm G',
-    'C',
-    'F',
-    'C',
-    'F',
-    'G',
-    'Am',
-    'Em',
-    'F G',
-    'C',
-    'C',
-    'Am',
-    'Dm G',
-    'C',
-    'C',
-    'C',
-  ],
-  drums: [
-    'bell',
-    'fill',
-    ...fill(7, 'beat' as DrumStyle),
-    'fill',
-    ...fill(7, 'beat' as DrumStyle),
-    'fill',
-    'beat',
-    'beat',
-    'beat',
-    'fill',
-    'light',
-    'end',
-  ],
-  bass: 'quarters',
-  harmony: 'stabs',
-  play: [2, 22],
-  rows: [1, 3],
-}
-
-// ---- stage 2 -------------------------------------------------------------
-
-const A_SECTION = [
-  'G5 . G5 . B5 . D6 . . . B5 . D6 . . .',
-  'E6* . . . D6 . B5 . G5 . . . E5 . . .',
-  'C6 . C6 . E6 . C6 . A5 . . . G5 . . .',
-  'F#5 . A5 . D6* . . . A5 . . . F#5 . . .',
-  'G5 . B5 . D6 . . . B5 . D6 . E6 . D6 .',
-  'B5 . . . G5 . . . E5 . G5 . B5 . . .',
-  'C6 . . . B5 . . . A5 . . . D6* . . .',
-  'G5 . . . . . . . D6 . B5 . G5 . . .',
-]
-
-const RECESS: Song = {
-  id: 'recess',
-  title: 'RECESS RUSH',
-  bpm: 128,
-  lead: [
-    // the recess bell, ringing
-    'G5 B5 G5 B5 G5 B5 G5 B5 G5 B5 G5 B5 G5 B5 G5 B5',
-    'D6 . . . . . . . . . . . . . . .',
-    ...A_SECTION,
-    // B
-    'E6 . . E6 . . D6 . C6 . . . A5 . . .',
-    'B5 . . . G5 . . . D5 . . . G5 . . .',
-    'C6 . . C6 . . B5 . A5 . . . E5 . . .',
-    'F#5 . A5 . D6 . . . F#5* . . . A5 . . .',
-    'E6 . D6 . C6 . . . E6 . D6 . C6 . . .',
-    'D6 . . . B5 . . . F#5 . . . B5 . . .',
-    'C6 . . . E6* . . . D6 . . . F#5 . . .',
-    'G5 . . . . . . . . . . . G5* . . .',
-    // A again, with a new ending
-    ...A_SECTION.slice(0, 4),
-    'G5 . B5 . D6 . . . B5 . D6 . E6 . D6 .',
-    'E6 . . . D6 . . . B5 . . . G5 . . .',
-    'C6 . . . A5 . . . D6* . . . F#5 . . .',
-    'G5 . . . . . . . . . . . . . . .',
-    // run home
-    'D6 . B5 . G5 . D5 . G5 . B5 . D6 . G6 .',
-    'G6 . . . . . . . . . . . . . . .',
-  ],
-  chords: [
-    'G',
-    'D',
-    'G',
-    'Em',
-    'C',
-    'D',
-    'G',
-    'Em',
-    'C D',
-    'G',
-    'C',
-    'G',
-    'Am',
-    'D',
-    'C',
-    'Bm',
-    'C D',
-    'G',
-    'G',
-    'Em',
-    'C',
-    'D',
-    'G',
-    'Em',
-    'C D',
-    'G',
-    'G',
-    'G',
-  ],
-  drums: [
-    'none',
-    'fill',
-    ...fill(7, 'drive' as DrumStyle),
-    'fill',
-    ...fill(7, 'drive' as DrumStyle),
-    'fill',
-    ...fill(7, 'drive' as DrumStyle),
-    'fill',
-    'beat',
-    'end',
-  ],
-  bass: 'eighths',
-  harmony: 'arp',
-  play: [2, 26],
-  rows: [0, 3],
-}
-
-// ---- jingles -------------------------------------------------------------
-
-const CLEAR: Song = {
-  id: 'clear',
-  title: 'ROUND CLEAR',
-  bpm: 140,
-  lead: [
-    'C5 E5 G5 C6 . . E6 . . . G6 . . . . .',
-    'G6 . . . . . . . . . . . . . . .',
-  ],
-  chords: ['C', 'C'],
-  drums: ['fill', 'end'],
-  bass: 'held',
-  harmony: 'pad',
-}
+// ---- stings ---------------------------------------------------------------
 
 const FAIL: Song = {
   id: 'fail',
@@ -258,23 +61,13 @@ const PUB: Song = {
   harmony: 'pad',
 }
 
-export const SONGS: Record<SongId, Song> = {
-  lunch: LUNCH,
-  recess: RECESS,
-  clear: CLEAR,
-  fail: FAIL,
-  dev: DEV,
-  pub: PUB,
-}
-
-/** The two rounds, in order. */
-export const STAGES = [LUNCH, RECESS] as const
+export const SONGS: Record<SongId, Song> = { fail: FAIL, dev: DEV, pub: PUB }
 
 // ---- recorded tracks --------------------------------------------------------
-// The title and menu music are outside recordings (CC0), played from files
-// instead of the chip voices. tools/pack_music.py makes the files.
+// From Juhani Junkala's "5 Chiptunes (Action)" and "4 Chiptunes (Adventure)"
+// (CC0, opengameart.org). tools/pack_music.py makes the files.
 
-export type TrackId = 'theme' | 'menu'
+export type TrackId = 'theme' | 'menu' | 'lunch' | 'recess' | 'clear'
 
 export interface Track {
   id: TrackId
@@ -284,15 +77,115 @@ export interface Track {
   bpm: number
 }
 
+const track = (id: TrackId, title: string, bpm: number): Track => ({
+  id,
+  title,
+  file: `music/${id}.txt`,
+  bpm,
+})
+
 export const TRACKS: Record<TrackId, Track> = {
-  theme: {
-    id: 'theme',
-    title: 'PARTY TIME',
-    file: 'music/theme.txt',
-    bpm: 139.15,
-  },
-  menu: { id: 'menu', title: 'BUBBLE BREAK', file: 'music/menu.txt', bpm: 150 },
+  theme: track('theme', 'PARTY TIME', 172),
+  menu: track('menu', 'BUBBLE BREAK', 180),
+  lunch: track('lunch', 'LUNCH BELL', 140),
+  recess: track('recess', 'RECESS RUSH', 154),
+  clear: track('clear', 'ROUND CLEAR', 170),
 }
+
+// ---- the two rounds ---------------------------------------------------------
+// A round is one play of its track with bubbles on the beat. Each chart
+// line is a bar of 16 steps: a row number where a bubble arrives, '.' for
+// nothing, and a trailing '*' for a berry bubble, worth double.
+
+export interface Stage {
+  track: TrackId
+  title: string
+  bpm: number
+  /** Rows the chart uses, top to bottom. */
+  rows: [number, number]
+  chart: string[]
+}
+
+const LUNCH: Stage = {
+  track: 'lunch',
+  title: TRACKS.lunch.title,
+  bpm: TRACKS.lunch.bpm,
+  rows: [1, 3],
+  chart: [
+    '. . . . . . . . . . . . . . . .',
+    '. . . . . . . . . . . . . . . .',
+    '2 . . . . . . . 1 . . . 2 . . .',
+    '1 . . . 2 . . . 1 . . . . . . .',
+    '2 . . . . . . . 1 . . . . . . .',
+    '2 . . . 2 . . . 2 . . . . . . .',
+    '2 . . . . . . . 1 . . . 2 . . .',
+    '1 . . . 1 . . . 2 . . . . . . .',
+    '3 . . . . . . . 3 . . . . . . .',
+    '3 . . . 3 . . . 2 . . . . . . .',
+    '3 . . . . . . . 3 . . . 3 . . .',
+    '3 . . . 2 . . . 2 . . . . . . .',
+    '2 . . . . . . . 3 . . . . . . .',
+    '2 . . . 2 . . . 2 . . . . . . .',
+    '2 . . . . . . . 3 . . . 2 . . .',
+    '1 . . . 2 . . . 2 . . . . . . .',
+    '2 . . . . . . . 3 . . . . . . .',
+    '2 . . . 2 . . . 3 . . . . . . .',
+    '2 . . . . . . . 3 . . . 2 . . .',
+    '1 . . . 1 . . . 1 . . . . . . .',
+    '2 . . . . . . . 3 . . . . . . .',
+    '3 . . . 3 . . . 2 . . . . . . .',
+    '3 . . . . . . . 3 . . . 3 . . .',
+    '3 . . . . . . . . . . . . . . .',
+  ],
+}
+
+const RECESS: Stage = {
+  track: 'recess',
+  title: TRACKS.recess.title,
+  bpm: TRACKS.recess.bpm,
+  rows: [0, 3],
+  chart: [
+    '. . . . . . . . . . . . . . . .',
+    '. . . . . . . . . . . . . . . .',
+    '1 . . . 1 . . . 1 . . . 1 . . .',
+    '2 . . . 2 . . . 3 . . . . . . .',
+    '2 . . . 2 . . . 1 . . . 1 . . .',
+    '1* . . . 1 . . . 0 . . . 0 . . .',
+    '1 . . . 1 . . . 1 . . . 1 . . .',
+    '2 . . . 2 . . . 3 . . . . . . .',
+    '2 . . . 2 . . . 1 . . . 1 . . .',
+    '1* . . . 1 . . . 0 . . . 0 . . .',
+    '0 . . . 1 . . . 2 . . . 1 . . .',
+    '2 . . . 2 . . . 3 . . . . . . .',
+    '2 . . . 2 . . . 3 . . . 3 . . .',
+    '3* . . . 3 . . . 2 . . . 2 . . .',
+    '2 . . . 3 . . . 2 . . . 1 . . .',
+    '2 . . . 2 . . . 2 . . . . . . .',
+    '1 . . . 1 . . . 2 . . . 2 . . .',
+    '2* . . . 2 . . . 1 . . . 1 . . .',
+    '1 . . . 2 . . . 1 . . . 2 . . .',
+    '2 . . . 2 . . . 1 . . . . . . .',
+    '2 . . . 2 . . . 3 . . . 3 . . .',
+    '3* . . . 3 . . . 2 . . . 2 . . .',
+    '3 . . . 3 . . . 3 . . . 2 . . .',
+    '2 . . . 2 . . . 1 . . . . . . .',
+    '2 . . . 2 . . . 3 . . . 3 . . .',
+    '3* . . . 3 . . . 2 . . . 2 . . .',
+    '1 . . . 1 . . . 2 . . . 1 . . .',
+    '1 . . . 1 . . . 1 . . . . . . .',
+    '2 . . . 2 . . . 3 . . . 3 . . .',
+    '3* . . . 3 . . . 2 . . . 2 . . .',
+    '2 . . . 2 . . . 3 . . . 2 . . .',
+    '3 . . . 3 . . . 2 . . . . . . .',
+    '2 . . . 2 . . . 1 . . . 1 . . .',
+    '1* . . . 1 . . . 2 . . . 2 . . .',
+    '2 . . . 2 . . . 3 . . . 2 . . .',
+    '1 . . . . . . . . . . . . . . .',
+  ],
+}
+
+/** The two rounds, in order. */
+export const STAGES = [LUNCH, RECESS] as const
 
 export type MusicId = SongId | TrackId
 
@@ -363,7 +256,8 @@ export function chordTones(name: string): { root: number; tones: number[] } {
 }
 
 /** Seconds per 16th-note step. */
-export const stepSeconds = (song: Song) => 60 / song.bpm / 4
+export const stepSeconds = (song: { bpm: number }) => 60 / song.bpm / 4
 
-export const songSeconds = (song: Song) =>
-  song.lead.length * 16 * stepSeconds(song)
+/** How long a round's track runs. */
+export const stageSeconds = (stage: Stage) =>
+  stage.chart.length * 16 * stepSeconds(stage)
