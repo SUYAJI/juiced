@@ -81,12 +81,14 @@ def save(col, name, q=84):
     Image.fromarray(col.astype(np.uint8)).save(f'{OUT}/{name}.jpg', quality=q, optimize=True, progressive=True)
 
 
-# Front (+z): SKYLER, flowers and squiggles across the cap, from the top of
-# the dome down to the zipper (front photo).
+# Front (+z): flowers and squiggles across the cap, from the top of the dome
+# down to the zipper (front photo), and the maker's script stitched on the
+# pocket below its zipper, centered on the pocket
 w, h = 1280, 880
 px = w / W
 front = fabric(w, h, W, H, 11)
-place(front, px, 'front-skyler', 0.0, 0.0, 24.0)
+place(front, px, 'front-doodles', 0.0, 0.0, 24.0)
+place(front, px, 'front-logo', 12.0 - 0.4 - 2.8, 16.5 - 3.7 - 0.8, 5.6)
 save(front, 'panel-front')
 
 # Back (-z): SKY'S LUNCH BOX, on the cap, running up onto the dome

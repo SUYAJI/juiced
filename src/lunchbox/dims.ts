@@ -1,8 +1,9 @@
 // The lunchbox, in centimeters. A small soft-sided 1990s lunch bag,
 // about 24 x 16 x 16.5 cm, measured against the hand in the photos.
 // Origin is the center of the bottom face; +y up, +z is the front
-// (SKYLER), +x the MY MOM 97' end, -x the THIS IS ME! end, -z the back
-// (SKY'S LUNCH BOX), where the fabric acts as the hinge.
+// (painted flowers, maker's script on the pocket), +x the MY MOM 97' end,
+// -x the THIS IS ME! end, -z the back (SKY'S LUNCH BOX), where the fabric
+// acts as the hinge.
 //
 // Construction (from the front photo): a deep bottom compartment, the
 // main zipper about halfway up, and a shallower domed cap on top with
