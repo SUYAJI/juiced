@@ -10,8 +10,8 @@ export interface HandheldContextValue {
   controller: GameController
   renderer: Renderer
   gameCanvas: HTMLCanvasElement
-  /** Send a button press (unlocks audio first). */
-  press: (action: Action) => void
+  /** Send a button press (unlocks audio first); `at` is when it happened. */
+  press: (action: Action, at?: number) => void
   togglePower: () => void
   /**
    * True only while the handheld is in your hands (handheldActive). In the

@@ -77,7 +77,9 @@ button {
   border: 2px solid var(--btn-edge);
   cursor: pointer;
   touch-action: manipulation;
-  transition: transform 60ms ease, background 60ms ease;
+  transition:
+    transform 60ms ease,
+    background 60ms ease;
 }
 
 button:active {
@@ -178,7 +180,12 @@ body[data-view='handheld'] {
   display: block;
   overflow: hidden;
   /* warm neutral room tone; the table surface fades into it */
-  background: radial-gradient(ellipse at 50% 58%, #3a3437 0%, #221e23 55%, #141116 100%);
+  background: radial-gradient(
+    ellipse at 50% 58%,
+    #3a3437 0%,
+    #221e23 55%,
+    #141116 100%
+  );
 }
 
 .handheld-page {

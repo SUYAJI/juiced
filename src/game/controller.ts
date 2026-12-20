@@ -1,24 +1,73 @@
-import { BOOT_MS, LANES, STEPS } from './constants'
-import { collectibleAt, emptySequence } from './logic'
+import { buildChart, type ChartNote } from './chart'
+import { BOOT_MS, DEV_SPLASH_MS, PUB_SPLASH_MS } from './constants'
+import {
+  CLEAR_AT,
+  accuracy,
+  gradeFor,
+  points,
+  settle,
+  type Judgment,
+} from './judge'
+import { emptySave, writeSave, type SaveData } from './save'
+import {
+  MUSIC_LIST,
+  STAGES,
+  songSeconds,
+  type MusicId,
+  type TrackId,
+} from './songs'
 import type { GameStore } from './store'
-import { initialState } from './store'
-import type { Lane, Level } from './types'
-import type { AudioEngine } from '../audio/engine'
+import { MENU, SE_NAMES, HOWTO } from './text'
+import type { GameState, Run, Screen } from './types'
 
 export type Action =
   'left' | 'right' | 'up' | 'down' | 'a' | 'b' | 'start' | 'select'
 
-/**
- * Game rules. Owns the step-by-step run state while playing and translates
- * button presses into state changes. Visual state is only ever written
- * inside `engine.whenDrawn(...)` so it lands on the frame matching the sound.
- */
+export type ChipSfx =
+  'cursor' | 'decide' | 'cancel' | 'pop' | 'miss' | 'buzzer' | 'pause' | 'puff'
+
+/** What the game needs from the sound engine (the real one, or a stand-in in tests). */
+export interface Sound {
+  readonly isStarted: boolean
+  readonly songId: MusicId | null
+  start(): Promise<void>
+  now(): number
+  press(action: string): void
+  powerSwitch(): void
+  powerDown(): void
+  bootChime(time: number): void
+  playSong(id: MusicId, opts?: { auto?: boolean }): void
+  stopSong(): void
+  pauseSong(): void
+  resumeSong(): void
+  /** Position in the current song as it is being heard, in seconds. */
+  songTime(perfNow?: number): number
+  chip(kind: ChipSfx): void
+}
+
 export type PressListener = (action: Action) => void
 
+/** Screens where the title theme plays. */
+const THEMED: Screen[] = [
+  'title',
+  'menu',
+  'select',
+  'howto',
+  'options',
+  'records',
+]
+
+const CHARTS: ChartNote[][] = STAGES.map(buildChart)
+
+/** Results can't be skipped by a press that was meant for the round. */
+const RESULTS_LOCK_MS = 900
+
+/**
+ * The cartridge's rules: which screen is up, what each button does on it,
+ * and the rounds themselves. Judging works on song time as it is heard,
+ * so a press is compared with the music, not with the frame.
+ */
 export class GameController {
-  private runLane: Lane
-  private runCollected: boolean[]
-  private winning = false
   private bootTimer: ReturnType<typeof setTimeout> | null = null
   private pressListeners = new Set<PressListener>()
   /** True while the cartridge is out: no power. */
@@ -26,18 +75,16 @@ export class GameController {
 
   constructor(
     private store: GameStore,
-    private engine: AudioEngine,
-    private level: Level,
-  ) {
-    this.runLane = level.startLane
-    this.runCollected = level.collectibles.map(() => false)
-  }
+    private engine: Sound,
+  ) {}
 
   /** Called from any gesture before handling it; unlocks audio once. */
   async ensureAudio(): Promise<void> {
     if (this.engine.isStarted) return
     await this.engine.start()
     this.store.set({ audioReady: true })
+    const s = this.store.get()
+    if (s.power === 'on' && THEMED.includes(s.screen)) this.themeMusic(s.screen)
   }
 
   /**
@@ -49,37 +96,84 @@ export class GameController {
     return () => this.pressListeners.delete(listener)
   }
 
-  dispatch(action: Action): void {
+  /** Song time for drawing, as heard. */
+  songTime(now = performance.now()): number {
+    return this.engine.songTime(now)
+  }
+
+  dispatch(action: Action, now = performance.now()): void {
     this.pressListeners.forEach((l) => l(action))
     // The button itself clicks, on or off, like the real thing.
     this.engine.press(action)
-    const power = this.store.get().power
-    if (power === 'off') return
-    if (power === 'booting') {
+    const s = this.store.get()
+    if (s.power === 'off') return
+    if (s.power === 'booting') {
       this.finishBoot()
       return
     }
-    switch (action) {
-      case 'left':
-        return this.moveCursor(-1, 0)
-      case 'right':
-        return this.moveCursor(1, 0)
-      case 'up':
-        return this.moveCursor(0, -1)
-      case 'down':
-        return this.moveCursor(0, 1)
-      case 'a':
-        return this.toggleNote()
-      case 'b':
-        return this.clearStep()
-      case 'start':
-        return this.togglePlay()
+    switch (s.screen) {
+      case 'dev':
+      case 'pub':
+        if (action === 'a' || action === 'b' || action === 'start')
+          this.afterSplash()
+        return
+      case 'title':
+        if (action === 'start' || action === 'a') {
+          this.engine.chip('decide')
+          this.go('menu', { cursor: 0 })
+        }
+        return
+      case 'menu':
+        return this.menuInput(action)
       case 'select':
-        return this.reset()
+        return this.selectInput(action)
+      case 'howto':
+        return this.howtoInput(action)
+      case 'sound':
+        return this.soundInput(action)
+      case 'options':
+        return this.optionsInput(action)
+      case 'records':
+        if (action === 'a' || action === 'b' || action === 'start') {
+          this.engine.chip('cancel')
+          this.go('menu', { cursor: 4 })
+        }
+        return
+      case 'stage':
+        return this.stageInput(action, now)
+      case 'results':
+        if (
+          (action === 'a' || action === 'start') &&
+          now - s.screenAt > RESULTS_LOCK_MS
+        ) {
+          this.engine.chip('decide')
+          const r = s.result
+          const next =
+            r && r.cleared && r.stage + 1 < STAGES.length
+              ? r.stage + 1
+              : (r?.stage ?? 0)
+          this.go('select', {
+            cursor: Math.min(next, s.save.unlocked - 1),
+            run: null,
+          })
+        }
+        return
     }
   }
 
-  // ---- Power -----------------------------------------------------------
+  /** Once per frame: splash timing, missed bubbles, the end of a round. */
+  tick(now = performance.now()): void {
+    const s = this.store.get()
+    if (s.power !== 'on') return
+    if (s.screen === 'dev' && now - s.screenAt > DEV_SPLASH_MS)
+      this.afterSplash()
+    else if (s.screen === 'pub' && now - s.screenAt > PUB_SPLASH_MS)
+      this.afterSplash()
+    else if (s.screen === 'stage' && s.run && !s.run.paused)
+      this.stageTick(s.run, now)
+  }
+
+  // ---- power ------------------------------------------------------------
 
   togglePower(): void {
     this.engine.powerSwitch()
@@ -108,27 +202,23 @@ export class GameController {
   powerOff(): void {
     if (this.store.get().power === 'off') return
     this.clearBootTimer()
-    this.engine.stop()
+    this.engine.stopSong()
     this.engine.powerDown()
-    this.winning = false
-    // Keep the composition; stop any run and go dark.
+    // a round in progress is lost, like pulling the plug
     this.store.set({
       power: 'off',
-      phase: 'edit',
-      playhead: null,
-      charStep: -1,
-      charLane: this.level.startLane,
-      prevStep: -1,
-      prevLane: this.level.startLane,
-      collected: this.level.collectibles.map(() => false),
-      wonAt: null,
+      screen: 'dev',
+      run: null,
+      result: null,
+      confirmErase: false,
     })
   }
 
   private finishBoot(): void {
     this.clearBootTimer()
     if (this.store.get().power !== 'booting') return
-    this.store.set({ power: 'on', hopStartedAt: performance.now() })
+    this.store.set({ power: 'on' })
+    this.go('dev')
   }
 
   private clearBootTimer(): void {
@@ -141,194 +231,359 @@ export class GameController {
   /** Release timers and audio; call when the host unmounts. */
   dispose(): void {
     this.clearBootTimer()
-    this.engine.stop()
+    this.engine.stopSong()
     this.pressListeners.clear()
   }
 
-  // ---- Editing ---------------------------------------------------------
+  // ---- moving between screens --------------------------------------------
 
-  private moveCursor(dStep: number, dLane: number): void {
-    const s = this.store.get()
-    const cursorStep = (s.cursorStep + dStep + STEPS) % STEPS
-    const cursorLane = Math.min(
-      LANES - 1,
-      Math.max(0, s.cursorLane + dLane),
-    ) as Lane
-    if (cursorStep === s.cursorStep && cursorLane === s.cursorLane) return
-    // Moving onto a step that has a note snaps the pitch cursor to it,
-    // so left/right browses the melody and up/down changes it.
-    const existing = s.sequence[cursorStep]
-    const lane = dStep !== 0 && existing !== null ? existing : cursorLane
-    this.store.set({ cursorStep, cursorLane: lane })
-    this.engine.uiMove()
-  }
-
-  private toggleNote(): void {
-    const s = this.store.get()
-    const sequence = [...s.sequence]
-    const removing = sequence[s.cursorStep] === s.cursorLane
-    sequence[s.cursorStep] = removing ? null : s.cursorLane
-    // State first, sound second: audio must never be able to block an edit.
-    this.store.set({ sequence })
-    this.leaveWonState()
-    if (removing) this.engine.uiRemove()
-    else this.engine.uiPlace(s.cursorLane)
-  }
-
-  private clearStep(): void {
-    const s = this.store.get()
-    if (s.sequence[s.cursorStep] === null) return
-    const sequence = [...s.sequence]
-    sequence[s.cursorStep] = null
-    this.store.set({ sequence })
-    this.leaveWonState()
-    this.engine.uiRemove()
-  }
-
-  /** Editing after a win returns to the idle edit state. */
-  private leaveWonState(): void {
-    if (this.store.get().phase === 'won') this.stopRun()
-  }
-
-  // ---- Transport -------------------------------------------------------
-
-  private togglePlay(): void {
-    const s = this.store.get()
-    if (s.phase === 'playing') {
-      this.stopRun()
-    } else {
-      this.startRun()
-    }
-  }
-
-  private startRun(): void {
-    if (!this.engine.isStarted) return
-    this.winning = false
-    this.resetRunState()
+  private go(screen: Screen, patch: Partial<GameState> = {}): void {
     this.store.set({
-      phase: 'playing',
-      playhead: null,
-      charStep: -1,
-      charLane: this.level.startLane,
-      prevStep: -1,
-      prevLane: this.level.startLane,
-      collected: this.level.collectibles.map(() => false),
-      wonAt: null,
+      screen,
+      screenAt: performance.now(),
+      cursor: 0,
+      confirmErase: false,
+      ...patch,
     })
-    this.engine.play((step, time) => this.onStep(step, time))
+    if (screen === 'dev') this.engine.playSong('dev')
+    else if (screen === 'pub') this.engine.playSong('pub')
+    else if (THEMED.includes(screen)) this.themeMusic(screen)
   }
 
-  private stopRun(): void {
-    this.engine.stop()
-    this.winning = false
+  /** The title has its theme; every menu behind it shares a calmer one. */
+  private themeMusic(screen: Screen): void {
+    const want: TrackId = screen === 'title' ? 'theme' : 'menu'
+    if (this.engine.isStarted && this.engine.songId !== want)
+      this.engine.playSong(want)
+  }
+
+  private afterSplash(): void {
+    const s = this.store.get()
+    if (s.screen === 'dev') this.go('pub')
+    else this.go('title')
+  }
+
+  private moveCursor(action: Action, count: number): boolean {
+    const s = this.store.get()
+    if (action !== 'up' && action !== 'down') return false
+    const cursor = (s.cursor + (action === 'up' ? -1 : 1) + count) % count
+    this.store.set({ cursor })
+    this.engine.chip('cursor')
+    return true
+  }
+
+  private menuInput(action: Action): void {
+    if (this.moveCursor(action, MENU.length)) return
+    const s = this.store.get()
+    if (action === 'b') {
+      this.engine.chip('cancel')
+      this.go('title')
+      return
+    }
+    if (action !== 'a' && action !== 'start') return
+    this.engine.chip('decide')
+    switch (s.cursor) {
+      case 0:
+        return this.go('select', { cursor: s.save.unlocked - 1 })
+      case 1:
+        return this.go('howto', { page: 0 })
+      case 2:
+        this.engine.stopSong()
+        return this.go('sound', { soundRow: 0, soundPlaying: null })
+      case 3:
+        return this.go('options')
+      case 4:
+        return this.go('records')
+    }
+  }
+
+  private selectInput(action: Action): void {
+    if (this.moveCursor(action, STAGES.length)) return
+    const s = this.store.get()
+    if (action === 'b') {
+      this.engine.chip('cancel')
+      this.go('menu', { cursor: 0 })
+      return
+    }
+    if (action !== 'a' && action !== 'start') return
+    if (s.cursor >= s.save.unlocked) {
+      this.engine.chip('buzzer')
+      return
+    }
+    this.engine.chip('decide')
+    this.startStage(s.cursor)
+  }
+
+  private howtoInput(action: Action): void {
+    const s = this.store.get()
+    const last = HOWTO.length - 1
+    if (
+      action === 'b' ||
+      ((action === 'a' || action === 'right') && s.page === last)
+    ) {
+      this.engine.chip('cancel')
+      this.go('menu', { cursor: 1 })
+    } else if (action === 'a' || action === 'right') {
+      this.engine.chip('cursor')
+      this.store.set({ page: s.page + 1 })
+    } else if (action === 'left' && s.page > 0) {
+      this.engine.chip('cursor')
+      this.store.set({ page: s.page - 1 })
+    }
+  }
+
+  private soundInput(action: Action): void {
+    const s = this.store.get()
+    switch (action) {
+      case 'up':
+      case 'down':
+        this.engine.chip('cursor')
+        this.store.set({ soundRow: s.soundRow ? 0 : 1 })
+        return
+      case 'left':
+      case 'right': {
+        const d = action === 'left' ? -1 : 1
+        if (s.soundRow === 0)
+          this.store.set({
+            musicNo: (s.musicNo + d + MUSIC_LIST.length) % MUSIC_LIST.length,
+          })
+        else
+          this.store.set({
+            seNo: (s.seNo + d + SE_NAMES.length) % SE_NAMES.length,
+          })
+        this.engine.chip('cursor')
+        return
+      }
+      case 'a':
+        if (s.soundRow === 0) {
+          this.engine.playSong(MUSIC_LIST[s.musicNo], { auto: true })
+          this.store.set({ soundPlaying: s.musicNo })
+        } else {
+          this.engine.chip(SE_KINDS[s.seNo])
+        }
+        return
+      case 'b':
+        if (s.soundPlaying !== null) {
+          this.engine.stopSong()
+          this.store.set({ soundPlaying: null })
+        } else {
+          this.engine.chip('cancel')
+          this.go('menu', { cursor: 2 })
+        }
+        return
+    }
+  }
+
+  private optionsInput(action: Action): void {
+    const s = this.store.get()
+    if (s.confirmErase) {
+      if (action === 'a') {
+        this.engine.chip('decide')
+        this.updateSave({ ...emptySave(), offsetMs: s.save.offsetMs })
+        this.store.set({ confirmErase: false })
+      } else if (action === 'b') {
+        this.engine.chip('cancel')
+        this.store.set({ confirmErase: false })
+      }
+      return
+    }
+    if (this.moveCursor(action, 3)) return
+    if (s.cursor === 0 && (action === 'left' || action === 'right')) {
+      const offsetMs = Math.max(
+        -150,
+        Math.min(150, s.save.offsetMs + (action === 'left' ? -10 : 10)),
+      )
+      this.updateSave({ ...s.save, offsetMs })
+      this.engine.chip('cursor')
+      return
+    }
+    if (
+      action === 'b' ||
+      ((action === 'a' || action === 'start') && s.cursor === 2)
+    ) {
+      this.engine.chip('cancel')
+      this.go('menu', { cursor: 3 })
+    } else if (action === 'a' && s.cursor === 1) {
+      this.engine.chip('decide')
+      this.store.set({ confirmErase: true })
+    }
+  }
+
+  private updateSave(save: SaveData): void {
+    writeSave(save)
+    this.store.set({ save })
+  }
+
+  // ---- a round -----------------------------------------------------------
+
+  private startStage(stage: number): void {
+    const chart = CHARTS[stage]
+    const song = STAGES[stage]
+    const now = performance.now()
+    const startRow = chart.length ? chart[0].row : song.rows![1]
+    const run: Run = {
+      stage,
+      chart,
+      results: chart.map(() => null),
+      judgedAt: chart.map(() => 0),
+      row: startRow,
+      fromRow: startRow,
+      hopAt: now,
+      score: 0,
+      combo: 0,
+      maxCombo: 0,
+      popped: 0,
+      miss: 0,
+      paused: false,
+      pauseCursor: 0,
+      doneAt: null,
+      cleared: null,
+    }
+    this.go('stage', { run, result: null })
+    // the song plays its own melody; Pip only has to be in the right place
+    this.engine.playSong(song.id, { auto: true })
+  }
+
+  private stageInput(action: Action, now: number): void {
+    const run = this.store.get().run
+    if (!run) return
+    if (run.paused) {
+      if (action === 'up' || action === 'down') {
+        run.pauseCursor = run.pauseCursor ? 0 : 1
+        this.engine.chip('cursor')
+      } else if (
+        action === 'start' ||
+        (action === 'a' && run.pauseCursor === 0)
+      ) {
+        run.paused = false
+        this.engine.chip('pause')
+        this.engine.resumeSong()
+      } else if (action === 'a' && run.pauseCursor === 1) {
+        this.engine.chip('cancel')
+        this.engine.stopSong()
+        this.go('select', { cursor: run.stage, run: null })
+      }
+      return
+    }
+    if (action === 'start') {
+      if (run.doneAt !== null) return
+      run.paused = true
+      run.pauseCursor = 0
+      this.engine.pauseSong()
+      this.engine.chip('pause')
+      return
+    }
+    // In a round only up and down do anything: Pip pops a bubble by being
+    // on its row when it reaches him.
+    if (action !== 'up' && action !== 'down') return
+    const [top, bottom] = STAGES[run.stage].rows!
+    const row = Math.max(
+      top,
+      Math.min(bottom, run.row + (action === 'up' ? -1 : 1)),
+    )
+    if (row === run.row) return
+    const t = this.roundTime(now)
+    // settle what reached him on the row he's leaving, then where he lands
+    this.settleAt(run, t, now)
+    run.fromRow = run.row
+    run.row = row
+    run.hopAt = now
+    this.settleAt(run, t, now)
+  }
+
+  /** Song time for judging, with the player's timing setting applied. */
+  private roundTime(now: number): number {
+    return this.engine.songTime(now) - this.store.get().save.offsetMs / 1000
+  }
+
+  private settleAt(run: Run, t: number, now: number): void {
+    const { pops, misses } = settle(run.chart, run.results, t, run.row)
+    for (const i of pops) this.judge(run, i, 'pop', now)
+    for (const i of misses) this.judge(run, i, 'miss', now)
+    if (pops.length) this.engine.chip('pop')
+    if (misses.length) this.engine.chip('miss')
+  }
+
+  private judge(run: Run, i: number, j: Judgment, now: number): void {
+    run.results[i] = j
+    run.judgedAt[i] = now
+    if (j === 'miss') {
+      run.miss++
+      run.combo = 0
+      return
+    }
+    run.popped++
+    run.combo++
+    run.maxCombo = Math.max(run.maxCombo, run.combo)
+    run.score += points(run.chart[i].berry, run.combo)
+  }
+
+  private stageTick(run: Run, now: number): void {
+    const t = this.roundTime(now)
+    this.settleAt(run, t, now)
+    if (run.doneAt === null && run.results.every((r) => r !== null)) {
+      run.doneAt = t
+      run.cleared = accuracy(run.popped, run.chart.length) >= CLEAR_AT
+    }
+    const song = STAGES[run.stage]
+    if (
+      run.doneAt !== null &&
+      this.engine.songTime(now) >= songSeconds(song) + 0.4
+    )
+      this.finishStage(run)
+  }
+
+  private finishStage(run: Run): void {
+    const s = this.store.get()
+    const acc = accuracy(run.popped, run.chart.length)
+    const grade = gradeFor(acc)
+    const cleared = acc >= CLEAR_AT
+    const best = s.save.records[run.stage]
+    const newRecord = !best || run.score > best.score
+    const records = [...s.save.records]
+    if (newRecord)
+      records[run.stage] = { score: run.score, grade, accuracy: acc }
+    const unlocked =
+      cleared &&
+      run.stage + 1 < STAGES.length &&
+      s.save.unlocked <= run.stage + 1
+    const save: SaveData = {
+      ...s.save,
+      records,
+      unlocked: unlocked ? run.stage + 2 : s.save.unlocked,
+    }
+    writeSave(save)
+    const now = performance.now()
     this.store.set({
-      phase: 'edit',
-      playhead: null,
-      charStep: -1,
-      charLane: this.level.startLane,
-      prevStep: -1,
-      prevLane: this.level.startLane,
-      hopStartedAt: performance.now(),
-      collected: this.level.collectibles.map(() => false),
-      wonAt: null,
+      save,
+      screen: 'results',
+      screenAt: now,
+      result: {
+        stage: run.stage,
+        score: run.score,
+        popped: run.popped,
+        miss: run.miss,
+        maxCombo: run.maxCombo,
+        accuracy: acc,
+        grade,
+        cleared,
+        newRecord,
+        unlocked,
+      },
+      clearedAt: cleared ? now : s.clearedAt,
     })
-  }
-
-  private reset(): void {
-    this.engine.stop()
-    this.winning = false
-    const { audioReady, power } = this.store.get()
-    this.store.set({
-      ...initialState(this.level),
-      sequence: emptySequence(),
-      audioReady,
-      power,
-    })
-    this.engine.uiReset()
-  }
-
-  private resetRunState(): void {
-    this.runLane = this.level.startLane
-    this.runCollected = this.level.collectibles.map(() => false)
-  }
-
-  /**
-   * One sequencer step, called on the audio thread's schedule with the
-   * exact audio time. Decides sound now, defers visuals to `whenDrawn`.
-   */
-  private onStep(step: number, time: number): void {
-    if (this.winning) return
-    if (step === 0) this.resetRunState()
-
-    const note = this.store.get().sequence[step]
-    if (note !== null && note !== undefined) {
-      this.runLane = note
-      this.engine.note(note, time)
-    }
-    const lane = this.runLane
-
-    const hit = collectibleAt(this.level, step, lane)
-    const pickedUp = hit >= 0 && !this.runCollected[hit]
-    if (pickedUp) {
-      this.runCollected[hit] = true
-      this.engine.pickup(lane, time)
-    }
-    const collectedNow = [...this.runCollected]
-    const solved = step === STEPS - 1 && collectedNow.every(Boolean)
-    const stepSeconds = this.engine.stepSeconds
-
-    if (solved) {
-      this.winning = true
-      this.engine.fanfare(time + stepSeconds)
-    }
-
-    this.engine.whenDrawn(time, () => {
-      const s = this.store.get()
-      if (s.phase !== 'playing') return
-      const now = performance.now()
-      this.store.set({
-        playhead: step,
-        prevStep: s.charStep,
-        prevLane: s.charLane,
-        charStep: step,
-        charLane: lane,
-        hopStartedAt: now,
-        collected: collectedNow,
-        lastPickup: pickedUp
-          ? { step, lane, kind: this.level.collectibles[hit].kind, at: now }
-          : s.lastPickup,
-      })
-    })
-
-    if (solved) {
-      this.engine.whenDrawn(time + stepSeconds, () => {
-        const s = this.store.get()
-        if (s.phase !== 'playing') return
-        this.engine.stop()
-        this.store.set({
-          phase: 'won',
-          playhead: null,
-          wonAt: performance.now(),
-          runs: s.runs + 1,
-        })
-      })
-    } else if (step === STEPS - 1) {
-      // Run finished without collecting everything: shortly before the
-      // next loop starts, send the character back to the start pad and
-      // put the fruit back so the next run reads as a fresh attempt.
-      this.engine.whenDrawn(time + stepSeconds * 0.8, () => {
-        const s = this.store.get()
-        if (s.phase !== 'playing') return
-        this.store.set({
-          runs: s.runs + 1,
-          charStep: -1,
-          charLane: this.level.startLane,
-          prevStep: -1,
-          prevLane: this.level.startLane,
-          hopStartedAt: performance.now(),
-          collected: this.level.collectibles.map(() => false),
-        })
-      })
-    }
+    this.engine.playSong(cleared ? 'clear' : 'fail')
   }
 }
+
+/** Sound test numbers to sound effects. */
+const SE_KINDS: ChipSfx[] = [
+  'cursor',
+  'decide',
+  'cancel',
+  'pop',
+  'miss',
+  'buzzer',
+  'pause',
+  'puff',
+]

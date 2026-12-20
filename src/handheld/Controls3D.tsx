@@ -1,3 +1,4 @@
+import { pressedAt } from '../input/keyboard'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { RoundedBox } from '@react-three/drei'
@@ -60,7 +61,7 @@ export function DPad() {
     ;(e.target as Element).setPointerCapture?.(e.pointerId)
     if (controls) controls.enabled = false
     setHeld(dir)
-    press(dir as Action)
+    press(dir as Action, pressedAt(e.nativeEvent.timeStamp))
   }
   const up = (e: ThreeEvent<PointerEvent>) => {
     if (!isActive() && !held) return

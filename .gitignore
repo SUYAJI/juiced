@@ -1,3 +1,6 @@
 node_modules
 dist
 *.tsbuildinfo
+
+# outside music: only the packed files in public/music are kept
+assets-src/music/

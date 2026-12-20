@@ -1,3 +1,4 @@
+import { pressedAt } from '../input/keyboard'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import type { Group } from 'three'
@@ -53,7 +54,7 @@ export function Pressable({
     ;(e.target as Element).setPointerCapture?.(e.pointerId)
     if (controls) controls.enabled = false
     setHeld(true)
-    press(action)
+    press(action, pressedAt(e.nativeEvent.timeStamp))
   }
   const onUp = (e: ThreeEvent<PointerEvent>) => {
     if (!isActive() && !held) return

@@ -1,58 +1,84 @@
-export type Lane = 0 | 1 | 2 | 3
-
-/** Eight steps; each is a lane index (a note) or null (silent, hold lane). */
-export type Sequence = (Lane | null)[]
-
-export type FruitKind = 'orange' | 'berry' | 'lime'
-
-export interface Collectible {
-  step: number
-  lane: Lane
-  kind: FruitKind
-}
-
-export interface Level {
-  startLane: Lane
-  collectibles: Collectible[]
-}
-
-export type Phase = 'edit' | 'playing' | 'won'
+import type { ChartNote } from './chart'
+import type { Grade, Judgment } from './judge'
+import type { SaveData } from './save'
 
 /** Handheld power. The flat test page starts 'on'; the 3D device starts 'off'. */
 export type Power = 'off' | 'booting' | 'on'
 
-export interface PickupEvent {
-  step: number
-  lane: Lane
-  kind: FruitKind
-  /** performance.now() when it happened; renderer uses it to spawn particles. */
-  at: number
+export type Screen =
+  | 'dev' // developer splash
+  | 'pub' // publisher splash
+  | 'title'
+  | 'menu'
+  | 'select' // round select
+  | 'howto'
+  | 'sound' // sound test
+  | 'options'
+  | 'records'
+  | 'stage'
+  | 'results'
+
+/** A round in progress. Mutated in place while playing; the renderer reads it every frame. */
+export interface Run {
+  stage: number
+  chart: ChartNote[]
+  results: (Judgment | null)[]
+  /** performance.now() of each pop or miss, for effects. */
+  judgedAt: number[]
+  row: number
+  fromRow: number
+  /** performance.now() when Pip last hopped. */
+  hopAt: number
+  score: number
+  combo: number
+  maxCombo: number
+  popped: number
+  miss: number
+  paused: boolean
+  pauseCursor: number
+  /** Song time when every bubble had been judged. */
+  doneAt: number | null
+  cleared: boolean | null
+}
+
+export interface Result {
+  stage: number
+  score: number
+  popped: number
+  miss: number
+  maxCombo: number
+  accuracy: number
+  grade: Grade
+  cleared: boolean
+  newRecord: boolean
+  unlocked: boolean
 }
 
 export interface GameState {
-  sequence: Sequence
-  cursorStep: number
-  cursorLane: Lane
-  phase: Phase
-
-  /** Step currently sounding, or null when not playing. */
-  playhead: number | null
-  /** Character position. charStep -1 means the start pad left of column 0. */
-  charStep: number
-  charLane: Lane
-  /** Previous position, for interpolating the hop. */
-  prevStep: number
-  prevLane: Lane
-  /** performance.now() when the current hop began. */
-  hopStartedAt: number
-
-  collected: boolean[]
-  lastPickup: PickupEvent | null
-  wonAt: number | null
-  /** Number of complete runs played since the last reset (for display). */
-  runs: number
-  audioReady: boolean
   power: Power
   /** performance.now() when the boot sequence began. */
   bootStartedAt: number
+  audioReady: boolean
+
+  screen: Screen
+  /** performance.now() when this screen appeared. */
+  screenAt: number
+  /** Highlighted item on the current list. */
+  cursor: number
+  /** How to Play page. */
+  page: number
+  /** Sound test: 0 = music row, 1 = sound effect row; numbers are 0-based. */
+  soundRow: number
+  musicNo: number
+  seNo: number
+  /** Number of the music playing in the sound test, or null. */
+  soundPlaying: number | null
+  /** Options: asking before erasing the records. */
+  confirmErase: boolean
+
+  save: SaveData
+  run: Run | null
+  result: Result | null
+  /** performance.now() of the last cleared round, for the handheld's celebration. */
+  clearedAt: number | null
 }

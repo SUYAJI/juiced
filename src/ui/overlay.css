@@ -1,0 +1,461 @@
+/* Overlay around the 3D scene, styled like a cozy console game: cream
+   speech bubbles and chunky pill buttons in warm brown, with candy-colored
+   tags, dots and a bouncy wordmark. */
+
+.handheld-page {
+  --cream: #fff8e6;
+  --cream-edge: #ecdcb6;
+  --cream-shadow: #d4bc8e;
+  --ink: #6b4a2f;
+  --pink: #ff5fa2;
+  --pink-dark: #d83f82;
+  --sun: #ffc93c;
+  --sky: #38c2ef;
+  --leaf: #6fd14f;
+  --grape: #9b6bff;
+  --tang: #ff9a3c;
+  --display:
+    'Fredoka', 'Nunito', 'Arial Rounded MT Bold', system-ui, sans-serif;
+  --text: 'Nunito', 'Arial Rounded MT Bold', system-ui, sans-serif;
+  font-family: var(--text);
+}
+
+/* ---- wordmark ---------------------------------------------------------- */
+
+.handheld-page .hud-title {
+  display: inline-flex;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 30px;
+  line-height: 1;
+  letter-spacing: 0;
+}
+
+.handheld-page .hud-title span {
+  display: inline-block;
+  margin-right: -1px;
+  color: var(--c);
+  text-shadow:
+    0 -3px 0 #fff,
+    3px 0 0 #fff,
+    0 3px 0 #fff,
+    -3px 0 0 #fff,
+    2px -2px 0 #fff,
+    2px 2px 0 #fff,
+    -2px 2px 0 #fff,
+    -2px -2px 0 #fff,
+    0 6px 0 rgba(107, 74, 47, 0.45);
+  transform: translateY(var(--y)) rotate(var(--r));
+  animation: bob 2.4s ease-in-out infinite;
+  animation-delay: var(--d);
+}
+.hud-title span:nth-child(1) {
+  --c: var(--pink);
+  --r: -8deg;
+  --y: 1px;
+  --d: 0s;
+}
+.hud-title span:nth-child(2) {
+  --c: var(--sun);
+  --r: 5deg;
+  --y: -2px;
+  --d: 0.12s;
+}
+.hud-title span:nth-child(3) {
+  --c: var(--sky);
+  --r: -4deg;
+  --y: 2px;
+  --d: 0.24s;
+}
+.hud-title span:nth-child(4) {
+  --c: var(--leaf);
+  --r: 7deg;
+  --y: -1px;
+  --d: 0.36s;
+}
+.hud-title span:nth-child(5) {
+  --c: var(--grape);
+  --r: -6deg;
+  --y: 1px;
+  --d: 0.48s;
+}
+.hud-title span:nth-child(6) {
+  --c: var(--tang);
+  --r: 4deg;
+  --y: -2px;
+  --d: 0.6s;
+}
+
+@keyframes bob {
+  50% {
+    transform: translateY(calc(var(--y) - 3px)) rotate(var(--r));
+  }
+}
+
+/* ---- buttons: chunky cream pills with a candy dot ------------------------- */
+
+.handheld-page :is(.hud-link, .hud-quiet, .hud-back, .hud-btn) {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 16px 8px 9px;
+  border-radius: 999px;
+  border: 2px solid var(--cream-edge);
+  background: var(--cream);
+  color: var(--ink);
+  font-family: var(--text);
+  font-weight: 800;
+  font-size: 14px;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+  opacity: 1;
+  box-shadow:
+    0 4px 0 var(--cream-shadow),
+    0 9px 16px rgba(70, 45, 20, 0.2);
+  transition:
+    transform 120ms ease,
+    box-shadow 120ms ease;
+}
+
+.handheld-page :is(.hud-link, .hud-quiet, .hud-back, .hud-btn):hover {
+  transform: translateY(-2px);
+  background: #fffdf4;
+}
+
+.handheld-page :is(.hud-link, .hud-quiet, .hud-back, .hud-btn):active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--cream-shadow);
+}
+
+.handheld-page :is(.hud-link, .hud-quiet, .hud-back)::before,
+.handheld-page .hud-bar .hud-btn:not(:first-child)::before {
+  content: '';
+  width: 18px;
+  height: 18px;
+  flex: none;
+  border-radius: 50%;
+  background:
+    radial-gradient(
+      circle at 35% 32%,
+      rgba(255, 255, 255, 0.85) 0 3px,
+      transparent 4px
+    ),
+    var(--dot, var(--sky));
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.15);
+}
+.handheld-page .hud-link {
+  --dot: var(--sun);
+}
+.handheld-page .hud-back {
+  --dot: var(--leaf);
+}
+.handheld-page .hud-quiet {
+  --dot: var(--grape);
+}
+.handheld-page .hud-bar .hud-btn:not(:first-child) {
+  --dot: var(--sky);
+}
+
+.handheld-page .hud-btn .led {
+  width: 18px;
+  height: 18px;
+  background:
+    radial-gradient(
+      circle at 35% 32%,
+      rgba(255, 255, 255, 0.6) 0 3px,
+      transparent 4px
+    ),
+    #b9a68a;
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.15);
+}
+.handheld-page .hud-btn.is-on .led {
+  background:
+    radial-gradient(
+      circle at 35% 32%,
+      rgba(255, 255, 255, 0.85) 0 3px,
+      transparent 4px
+    ),
+    #ff3b2f;
+  box-shadow:
+    inset 0 -2px 0 rgba(0, 0, 0, 0.15),
+    0 0 8px #ff3b2f;
+}
+
+.handheld-page .hud-back.is-cta {
+  border-color: var(--sun);
+  box-shadow:
+    0 4px 0 #e0a92a,
+    0 0 0 4px rgba(255, 201, 60, 0.35);
+}
+
+.handheld-page .hud-top {
+  align-items: center;
+}
+
+.handheld-page .hud-back {
+  top: max(58px, calc(env(safe-area-inset-top) + 48px));
+}
+
+/* ---- speech bubbles with a name tag -------------------------------------- */
+
+.handheld-page :is(.hud-cue, .hud-hint) {
+  position: relative;
+  margin: 0;
+  padding: 15px 30px 16px 24px;
+  border: 0;
+  border-radius: 28px 30px 26px 30px / 26px 24px 30px 26px;
+  background: var(--cream);
+  color: var(--ink);
+  font-family: var(--text);
+  font-weight: 800;
+  font-size: 16px;
+  line-height: 1.4;
+  letter-spacing: 0;
+  text-align: center;
+  text-shadow: none;
+  box-shadow:
+    0 5px 0 var(--cream-shadow),
+    0 12px 26px rgba(70, 45, 20, 0.24);
+}
+
+.handheld-page .hud-hint {
+  position: absolute;
+  max-width: min(540px, calc(100% - 40px));
+}
+
+.handheld-page :is(.hud-cue, .hud-hint)::before {
+  content: attr(data-tag);
+  position: absolute;
+  left: 16px;
+  top: -15px;
+  padding: 3px 12px 4px;
+  border-radius: 999px;
+  background: var(--tag, var(--pink));
+  color: #fff;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 1.2;
+  white-space: nowrap;
+  transform: rotate(-5deg);
+  box-shadow: 0 3px 0 var(--tag-dark, var(--pink-dark));
+}
+
+/* the little "more" arrow, bobbing */
+.handheld-page :is(.hud-cue, .hud-hint)::after {
+  content: '';
+  position: absolute;
+  right: 13px;
+  bottom: 9px;
+  border-left: 6px solid transparent;
+  border-right: 6px solid transparent;
+  border-top: 8px solid var(--tang);
+  animation: nudge 0.9s ease-in-out infinite;
+}
+
+.handheld-page .hud-hint.is-win {
+  --tag: var(--sun);
+  --tag-dark: #e0a92a;
+  border: 0;
+  color: var(--ink);
+}
+
+@keyframes nudge {
+  50% {
+    transform: translateY(3px);
+  }
+}
+
+.handheld-page .hud-foot {
+  gap: 16px;
+  bottom: max(28px, calc(env(safe-area-inset-bottom) + 20px));
+}
+
+/* ---- key list -------------------------------------------------------- */
+
+.handheld-page .hud-keys {
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 24px);
+  padding: 4px 14px 5px;
+  border-radius: 999px;
+  background: rgba(255, 248, 230, 0.86);
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 12px;
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .handheld-page .hud-title span,
+  .handheld-page :is(.hud-cue, .hud-hint)::after {
+    animation: none;
+  }
+}
+
+.handheld-page :is(.hud-link, .hud-quiet, .hud-back, .hud-btn) {
+  white-space: nowrap;
+}
+
+.handheld-page .hud-title span {
+  margin-right: 2px;
+}
+
+/* phones: the bubble goes under "Put it back"; the key list is for keyboards */
+.handheld-page .hud-hint {
+  top: max(116px, calc(env(safe-area-inset-top) + 104px));
+}
+
+@media (min-width: 760px) {
+  .handheld-page .hud-hint {
+    top: max(30px, calc(env(safe-area-inset-top) + 22px));
+    max-width: min(620px, calc(100% - 360px));
+  }
+}
+
+@media (max-width: 700px) {
+  .handheld-page .hud-keys {
+    display: none;
+  }
+}
+
+/* ---- volume: a speaker that mutes, and a slider ---------------------------- */
+
+.volume {
+  position: absolute;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  pointer-events: auto;
+}
+
+.volume-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  color: #fff;
+}
+
+.volume-icon svg path:not([fill]) {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+.volume input[type='range'] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 92px;
+  height: 24px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  touch-action: pan-x;
+}
+
+.volume input[type='range']::-webkit-slider-runnable-track {
+  height: 8px;
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    var(--vol-fill) var(--fill),
+    var(--vol-track) var(--fill)
+  );
+}
+.volume input[type='range']::-moz-range-track {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--vol-track);
+}
+.volume input[type='range']::-moz-range-progress {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--vol-fill);
+}
+
+.volume input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  margin-top: -5px;
+  border-radius: 50%;
+  border: 2px solid var(--vol-thumb-edge);
+  background: var(--vol-thumb);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.18);
+}
+.volume input[type='range']::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--vol-thumb-edge);
+  background: var(--vol-thumb);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.18);
+}
+
+.volume :is(button, input):focus-visible {
+  outline: 3px solid var(--vol-focus);
+  outline-offset: 2px;
+  border-radius: 999px;
+}
+
+/* in the 3D page: a cream pill under "Flat view", level with "Put it back" */
+.handheld-page .volume {
+  top: max(58px, calc(env(safe-area-inset-top) + 48px));
+  right: 18px;
+  padding: 5px 12px 5px 5px;
+  border-radius: 999px;
+  border: 2px solid var(--cream-edge);
+  background: var(--cream);
+  box-shadow:
+    0 4px 0 var(--cream-shadow),
+    0 9px 16px rgba(70, 45, 20, 0.2);
+  --vol-fill: var(--pink);
+  --vol-track: var(--cream-edge);
+  --vol-thumb: var(--sun);
+  --vol-thumb-edge: #fff;
+  --vol-focus: var(--sky);
+}
+.handheld-page .volume-icon {
+  background:
+    radial-gradient(
+      circle at 35% 30%,
+      rgba(255, 255, 255, 0.55) 0 3px,
+      transparent 4px
+    ),
+    var(--sky);
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.15);
+}
+.handheld-page .volume.is-muted .volume-icon {
+  background: #c9b48e;
+}
+
+/* in the flat view: matches the dark "Back to handheld" pill */
+.volume.is-flat {
+  position: fixed;
+  top: max(14px, env(safe-area-inset-top));
+  right: 16px;
+  padding: 4px 12px 4px 4px;
+  border-radius: 999px;
+  border: 1px solid #54467d;
+  background: rgba(40, 32, 64, 0.9);
+  --vol-fill: #f2c14e;
+  --vol-track: #54467d;
+  --vol-thumb: #fff1cf;
+  --vol-thumb-edge: #2a1f44;
+  --vol-focus: #5fc9d9;
+}
+.volume.is-flat .volume-icon {
+  background: #3a2e5c;
+  color: #fff1cf;
+}

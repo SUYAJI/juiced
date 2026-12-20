@@ -1,7 +1,8 @@
 import type { Action } from '../game/controller'
+import { pressedAt } from '../input/keyboard'
 
 interface Props {
-  onAction: (action: Action) => void
+  onAction: (action: Action, at: number) => void
 }
 
 /**
@@ -11,7 +12,7 @@ interface Props {
 export function Controls({ onAction }: Props) {
   const press = (action: Action) => (e: React.PointerEvent) => {
     e.preventDefault()
-    onAction(action)
+    onAction(action, pressedAt(e.timeStamp))
   }
 
   return (

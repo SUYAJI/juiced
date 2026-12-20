@@ -1,30 +1,29 @@
 import * as Tone from 'tone'
-import { BPM, PITCHES, STEP_NOTE, STEPS } from '../game/constants'
-import type { Lane } from '../game/types'
-
-export type StepCallback = (step: number, time: number) => void
+import type { ChipSfx, Sound } from '../game/controller'
+import { SONGS, isTrack, type MusicId } from '../game/songs'
+import { ChipPlayer } from './chip'
+import { TrackPlayer } from './tracks'
+import { levelToDb, loadVolume, type VolumeSetting } from './volume'
 
 /** Physical-object sounds that are not tied to a button. */
 export type Sfx = 'cartOut' | 'cartIn' | 'flip' | 'setDown'
 
+/** The mix's own level, before the volume setting. */
+const MIX_DB = -6
+
 const rand = (a: number, b: number) => a + Math.random() * (b - a)
 
 /**
- * All sound lives here. The Transport is the single clock: the controller
- * receives `onStep(step, time)` from `scheduleRepeat`, triggers notes at
- * `time`, and mirrors visual changes through `whenDrawn(time, fn)` so
- * movement and sound share one timeline.
+ * All sound lives here: the cartridge's music and effects (see chip.ts),
+ * and the handheld and lunchbox as objects, which click, thud, scrape and
+ * rustle whether or not the power is on.
  */
-export class AudioEngine {
+export class AudioEngine implements Sound {
   private started = false
-  private lead!: Tone.PolySynth<Tone.Synth>
-  private blip!: Tone.PolySynth<Tone.Synth>
-  private ui!: Tone.PolySynth<Tone.Synth>
-  private repeatId: number | null = null
+  private chipPlayer!: ChipPlayer
+  private tracks!: TrackPlayer
   private master!: Tone.Volume
   private cloth: Tone.NoiseSynth | null = null
-  private stepCounter = 0
-  private runGeneration = 0
 
   // Tactile layer: plastic, rubber and metal sounds of the object itself.
   // Each voice is monophonic and very short; `at()` keeps every voice's
@@ -37,6 +36,7 @@ export class AudioEngine {
   private chirp!: Tone.Synth // little electronic responses
   private teeth!: Tone.NoiseSynth // zipper teeth, its own voice
   private last = new Map<object, number>()
+  private volume: VolumeSetting = loadVolume()
 
   get isStarted(): boolean {
     return this.started
@@ -49,40 +49,12 @@ export class AudioEngine {
     // Multiple gestures can await audio unlock together. Only the first builds the graph.
     if (this.started) return
 
-    const master = new Tone.Volume(-6).toDestination()
+    const master = new Tone.Volume(MIX_DB).toDestination()
     this.master = master
-    const echo = new Tone.FeedbackDelay({
-      delayTime: STEP_NOTE,
-      feedback: 0.22,
-      wet: 0.18,
-    }).connect(master)
-
-    // Main voice: soft triangle, short and round.
-    // Polyphonic so notes already scheduled ahead (a stopped run, the boot
-    // chime, the fanfare) can never collide and throw timing errors.
-    this.lead = new Tone.PolySynth(Tone.Synth, {
-      oscillator: { type: 'triangle' },
-      envelope: { attack: 0.004, decay: 0.14, sustain: 0.3, release: 0.2 },
-    }).connect(echo)
-    this.lead.maxPolyphony = 8
-
-    // Pickup voice: thin square, very short. Polyphonic so overlapping
-    // triggers never throw timing errors.
-    this.blip = new Tone.PolySynth(Tone.Synth, {
-      oscillator: { type: 'square' },
-      envelope: { attack: 0.001, decay: 0.07, sustain: 0, release: 0.04 },
-    }).connect(master)
-    this.blip.volume.value = -12
-    this.blip.maxPolyphony = 8
-
-    // Editing feedback: tiny and dry. Polyphonic for the same reason;
-    // the player can mash buttons faster than a note decays.
-    this.ui = new Tone.PolySynth(Tone.Synth, {
-      oscillator: { type: 'triangle' },
-      envelope: { attack: 0.001, decay: 0.05, sustain: 0, release: 0.03 },
-    }).connect(master)
-    this.ui.volume.value = -14
-    this.ui.maxPolyphony = 8
+    this.applyVolume(0)
+    this.chipPlayer = new ChipPlayer(master)
+    this.tracks = new TrackPlayer(master)
+    this.tracks.preload(['theme', 'menu'])
 
     // Tactile layer, kept well under the music.
     const fx = new Tone.Volume(-4).connect(master)
@@ -128,101 +100,83 @@ export class AudioEngine {
     }).connect(teethBand)
     this.teeth.volume.value = -16
 
-    const transport = Tone.getTransport()
-    transport.bpm.value = BPM
-    // Visual callbacks carry game state (pickups, the win). Tone drops Draw
-    // events older than `expiration`; on a slow device a dropped win would
-    // leave the run stuck. Never drop: late events apply in order on the
-    // next frame, so sync is exact on normal frames and correct on slow ones.
-    Tone.getDraw().expiration = 3600
     this.started = true
-  }
-
-  /** Duration of one step in seconds, from the Transport tempo. */
-  get stepSeconds(): number {
-    return Tone.Time(STEP_NOTE).toSeconds()
   }
 
   now(): number {
     return Tone.now()
   }
 
-  /** Run `fn` on the animation frame closest to audio time `time`. */
-  whenDrawn(time: number, fn: () => void): void {
-    const generation = this.runGeneration
-    Tone.getDraw().schedule(() => {
-      if (generation === this.runGeneration) fn()
-    }, time)
+  // ---- volume -------------------------------------------------------------
+
+  get volumeSetting(): VolumeSetting {
+    return { ...this.volume }
   }
 
-  /** Start the looping step clock. */
-  play(onStep: StepCallback): void {
-    const transport = Tone.getTransport()
-    this.stop()
-    this.stepCounter = 0
-    this.repeatId = transport.scheduleRepeat(
-      (time) => {
-        const step = this.stepCounter % STEPS
-        this.stepCounter++
-        onStep(step, time)
-      },
-      STEP_NOTE,
-      0,
-    )
-    transport.start('+0.05')
+  /** Set from the volume slider. Takes effect at once, or when sound starts. */
+  setVolume(v: VolumeSetting): void {
+    this.volume = { ...v }
+    if (this.started) this.applyVolume(0.06)
   }
 
-  /** Stop the clock and clear everything scheduled on it. */
-  stop(): void {
-    this.runGeneration++
+  private applyVolume(ramp: number): void {
+    const { level, muted } = this.volume
+    const silent = muted || level <= 0
+    this.master.mute = silent
+    if (silent) return
+    const db = MIX_DB + levelToDb(level)
+    if (ramp > 0) this.master.volume.rampTo(db, ramp)
+    else this.master.volume.value = db
+  }
+
+  // ---- the cartridge ----------------------------------------------------
+
+  get songId(): MusicId | null {
+    if (!this.started) return null
+    return this.tracks.current ?? this.chipPlayer.song?.id ?? null
+  }
+
+  playSong(id: MusicId, opts: { auto?: boolean } = {}): void {
     if (!this.started) return
-    const transport = Tone.getTransport()
-    if (this.repeatId !== null) {
-      transport.clear(this.repeatId)
-      this.repeatId = null
+    if (isTrack(id)) {
+      this.chipPlayer.stop()
+      this.tracks.play(id)
+      return
     }
-    transport.stop()
-    transport.position = 0
-    // Cut anything already scheduled ahead so a stopped run goes quiet.
-    this.lead?.releaseAll()
-    this.blip?.releaseAll()
+    this.tracks.stop()
+    const song = SONGS[id]
+    this.chipPlayer.play(song, opts.auto ?? !song.play)
   }
 
-  // ---- Musical events -------------------------------------------------
-
-  note(lane: Lane, time: number): void {
-    this.lead.triggerAttackRelease(PITCHES[lane], '16n', time)
+  stopSong(): void {
+    if (!this.started) return
+    this.chipPlayer.stop()
+    this.tracks.stop()
   }
 
-  pickup(lane: Lane, time: number): void {
-    const base = Tone.Frequency(PITCHES[lane])
-    this.blip.triggerAttackRelease(
-      base.transpose(12).toNote(),
-      '32n',
-      time + 0.02,
-    )
-    this.blip.triggerAttackRelease(
-      base.transpose(19).toNote(),
-      '32n',
-      time + 0.09,
-    )
+  pauseSong(): void {
+    if (this.started) this.chipPlayer.pause()
   }
 
-  fanfare(time: number): void {
-    const notes = ['C5', 'E5', 'G5', 'C6']
-    notes.forEach((n, i) => {
-      this.lead.triggerAttackRelease(n, '16n', time + i * 0.11)
-    })
-    this.blip.triggerAttackRelease('G6', '16n', time + 0.5)
-    this.blip.triggerAttackRelease('C7', '8n', time + 0.6)
+  resumeSong(): void {
+    if (this.started) this.chipPlayer.resume()
+  }
+
+  songTime(perfNow = performance.now()): number {
+    return this.started ? this.chipPlayer.time(perfNow) : 0
+  }
+
+  chip(kind: ChipSfx): void {
+    if (this.started) this.chipPlayer.sfx(kind)
   }
 
   /** Short original power-on chime. */
   bootChime(time: number): void {
-    this.lead.triggerAttackRelease('C5', '16n', time)
-    this.lead.triggerAttackRelease('G5', '16n', time + 0.13)
-    this.blip.triggerAttackRelease('C6', '16n', time + 0.3)
-    this.blip.triggerAttackRelease('E6', '8n', time + 0.42)
+    const lead = this.chipPlayer.lead
+    lead.triggerAttackRelease('C5', '16n', time)
+    lead.triggerAttackRelease('G5', '16n', time + 0.13)
+    lead.triggerAttackRelease('C6', '16n', time + 0.3)
+    lead.triggerAttackRelease('E6', '8n', time + 0.42)
   }
 
   // ---- Tactile layer: the object itself --------------------------------
@@ -388,37 +342,5 @@ export class AudioEngine {
     } catch {
       /* overlapping rustle: ignore */
     }
-  }
-
-  // ---- Editing feedback ----------------------------------------------
-
-  uiMove(): void {
-    if (!this.started) return
-    this.ui.triggerAttackRelease('C6', '64n')
-  }
-
-  uiPlace(lane: Lane): void {
-    if (!this.started) return
-    const t = Tone.now()
-    this.ui.triggerAttackRelease(
-      Tone.Frequency(PITCHES[lane]).transpose(12).toNote(),
-      '32n',
-      t,
-    )
-  }
-
-  uiRemove(): void {
-    if (!this.started) return
-    const t = Tone.now()
-    this.ui.triggerAttackRelease('E5', '64n', t)
-    this.ui.triggerAttackRelease('C5', '64n', t + 0.05)
-  }
-
-  uiReset(): void {
-    if (!this.started) return
-    const t = Tone.now()
-    this.ui.triggerAttackRelease('G5', '64n', t)
-    this.ui.triggerAttackRelease('E5', '64n', t + 0.05)
-    this.ui.triggerAttackRelease('C5', '64n', t + 0.1)
   }
 }

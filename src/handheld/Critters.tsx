@@ -6,7 +6,7 @@ import { BACK_Z, BODY, FRONT_Z } from './dims'
 import type { SpawnRequest } from './parts'
 
 // Juice-drop critters: little 3D versions of Pip, the drop from the game,
-// in the fruit colors. When the cartridge is lifted out, or a puzzle is won, they
+// in the fruit colors. When the cartridge is lifted out, or a round is cleared, they
 // tumble out of the opening, scurry across the device, and evaporate.
 
 const POOL = 40

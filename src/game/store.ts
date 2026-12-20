@@ -1,19 +1,20 @@
 import { useSyncExternalStore } from 'react'
-import type { GameState, Level, Power } from './types'
-import { emptySequence } from './logic'
+import { loadSave } from './save'
+import type { GameState, Power } from './types'
 
 type Listener = () => void
 
 /**
  * Minimal external store. The renderer reads `get()` every frame; React
- * components subscribe through `useGameState()` for the on-screen controls.
+ * components subscribe through `useGameState()`. A round in progress lives
+ * in `run` and is changed in place, so play doesn't re-render React.
  */
 export class GameStore {
   private state: GameState
   private listeners = new Set<Listener>()
 
-  constructor(level: Level, power: Power = 'on') {
-    this.state = { ...initialState(level), power }
+  constructor(power: Power = 'on') {
+    this.state = { ...initialState(), power }
   }
 
   get(): GameState {
@@ -31,25 +32,24 @@ export class GameStore {
   }
 }
 
-export function initialState(level: Level): GameState {
+export function initialState(): GameState {
   return {
-    sequence: emptySequence(),
-    cursorStep: 0,
-    cursorLane: level.startLane,
-    phase: 'edit',
-    playhead: null,
-    charStep: -1,
-    charLane: level.startLane,
-    prevStep: -1,
-    prevLane: level.startLane,
-    hopStartedAt: 0,
-    collected: level.collectibles.map(() => false),
-    lastPickup: null,
-    wonAt: null,
-    runs: 0,
-    audioReady: false,
     power: 'on',
     bootStartedAt: 0,
+    audioReady: false,
+    screen: 'dev',
+    screenAt: 0,
+    cursor: 0,
+    page: 0,
+    soundRow: 0,
+    musicNo: 0,
+    seNo: 0,
+    soundPlaying: null,
+    confirmErase: false,
+    save: loadSave(),
+    run: null,
+    result: null,
+    clearedAt: null,
   }
 }
 

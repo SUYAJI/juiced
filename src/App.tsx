@@ -19,7 +19,7 @@ class SceneFallback extends Component<
       return (
         <main>
           <p>The 3D lunchbox could not load.</p>
-          <a href="#flat">Play the 2D puzzle</a>
+          <a href="#flat">Play the 2D game</a>
         </main>
       )
     return this.props.children

@@ -8,12 +8,12 @@ import {
   useExperience,
 } from './experience/store'
 import { GameController, type Action } from './game/controller'
-import { LEVEL_01 } from './game/level'
 import { GameStore, useGameState } from './game/store'
 import type { HandheldContextValue } from './handheld/context'
 import { FRONT_Z, LCD } from './handheld/dims'
 import { PartsStore, useParts } from './handheld/parts'
 import { attachKeyboard } from './input/keyboard'
+import { VolumeControl } from './ui/VolumeControl'
 import { Renderer } from './render/renderer'
 import { Scene } from './scene/Scene'
 
@@ -42,11 +42,11 @@ export default function ExperienceApp({
 }) {
   const reduced = useMemo(() => prefersReducedMotion(), [])
   const game = useMemo(() => {
-    const store = new GameStore(LEVEL_01, 'off')
+    const store = new GameStore('off')
     const engine = new AudioEngine()
-    const controller = new GameController(store, engine, LEVEL_01)
+    const controller = new GameController(store, engine)
     const gameCanvas = document.createElement('canvas')
-    const renderer = new Renderer(gameCanvas, store, LEVEL_01)
+    const renderer = new Renderer(gameCanvas, store, controller)
     const parts = new PartsStore()
     // the cartridge out means no power (composition is kept)
     parts.subscribe(() => controller.setPowerBlocked(parts.anyOut()))
@@ -89,9 +89,9 @@ export default function ExperienceApp({
 
   const value = useMemo<HandheldContextValue>(() => {
     const { store, controller, renderer, gameCanvas, engine } = game
-    const press = (action: Action) => {
+    const press = (action: Action, at = performance.now()) => {
       if (exp.state !== 'handheldActive') return
-      void controller.ensureAudio().then(() => controller.dispatch(action))
+      void controller.ensureAudio().then(() => controller.dispatch(action, at))
     }
     const togglePower = () => {
       if (exp.state !== 'handheldActive') return
@@ -148,9 +148,8 @@ export default function ExperienceApp({
       },
       putBack: () => {
         if (!exp.putBack()) return
-        // After a win, putting it back ends the visit: the bag zips itself shut.
-        if (wonRef.current || game.store.get().phase === 'won')
-          packRef.current = true
+        // After a cleared round, putting it back ends the visit: the bag zips itself shut.
+        if (wonRef.current) packRef.current = true
         setFlipped(false)
         game.parts.reseatAll()
         withAudio(() => {
@@ -166,9 +165,9 @@ export default function ExperienceApp({
   }, [game, exp])
 
   // ---- the victory moment ---------------------------------------------
-  // 1. On a win, juice drops spill out of the screen with the fanfare.
+  // 1. On a cleared round, juice drops spill out of the screen with the fanfare.
   useEffect(() => {
-    if (gameState.wonAt === null) return
+    if (gameState.clearedAt === null) return
     wonRef.current = true
     if (reduced || flippedRef.current || exp.state !== 'handheldActive') return
     game.parts.spawn({
@@ -176,7 +175,7 @@ export default function ExperienceApp({
       side: 'front',
       count: 14,
     })
-  }, [gameState.wonAt, game, exp, reduced])
+  }, [gameState.clearedAt, game, exp, reduced])
 
   // 2. Put back after a win: once it's lying in the tray, zip the bag shut.
   useEffect(() => {
@@ -214,12 +213,17 @@ export default function ExperienceApp({
     const extra = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return
       if (!readyRef.current) return
+      // focused controls keep their own keys: a slider its arrows, a button
+      // its Enter and Space
+      const t = e.target as HTMLElement | null
+      if (t?.closest('input, select, textarea')) return
+      const onControl = !!t?.closest('button, a')
       const s = exp.state
       if (s === 'handheldActive') {
         if (e.key === 'p' || e.key === 'P') value.togglePower()
         if (e.key === 'f' || e.key === 'F') flipTo(!flippedRef.current)
         if (e.key === 'Escape') actions.putBack()
-      } else if (e.key === 'Enter' || e.key === ' ') {
+      } else if ((e.key === 'Enter' || e.key === ' ') && !onControl) {
         e.preventDefault()
         if (s === 'lunchboxClosed') actions.open()
         else if (s === 'lunchboxOpen') actions.pickUp()
@@ -230,6 +234,7 @@ export default function ExperienceApp({
     window.addEventListener('keydown', extra)
     window.JUICED = {
       getState: () => store.get(),
+      songTime: (perf?: number) => controller.songTime(perf),
       dispatch: value.press,
       togglePower: value.togglePower,
       flip: (v?: boolean) => flipTo(v === undefined ? !flippedRef.current : v),
@@ -255,13 +260,14 @@ export default function ExperienceApp({
   const s = snap.state
   const off = gameState.power === 'off'
   const missing = partsState.cart
-  // First time at the controls: say what the puzzle is until the first run.
+  // On the title screen, say how to start and how a round works.
   const showGoal =
+    gameState.power === 'on' && gameState.screen === 'title' && !flipped
+  const won =
     gameState.power === 'on' &&
-    gameState.phase === 'edit' &&
-    gameState.runs === 0 &&
+    gameState.screen === 'results' &&
+    gameState.result?.cleared === true &&
     !flipped
-  const won = gameState.power === 'on' && gameState.phase === 'won' && !flipped
 
   return (
     <div className="handheld-page" data-state={s} data-ready={ready}>
@@ -277,15 +283,27 @@ export default function ExperienceApp({
       />
 
       <header className="hud-top">
-        <span className="hud-title">JUICED</span>
+        <span className="hud-title" aria-label="JUICED">
+          {[...'JUICED'].map((c, i) => (
+            <span key={i} aria-hidden>
+              {c}
+            </span>
+          ))}
+        </span>
         <a className="hud-link" href="#flat">
           Flat view
         </a>
       </header>
+      <VolumeControl
+        engine={game.engine}
+        wake={() => game.controller.ensureAudio()}
+      />
 
       {ready && s === 'lunchboxClosed' && packed && (
         <div className="hud-foot">
-          <p className="hud-cue">All packed up. Thanks for playing.</p>
+          <p className="hud-cue" data-tag="See ya!">
+            All packed up. Thanks for playing.
+          </p>
           <button className="hud-quiet" onClick={actions.open}>
             Unzip it again
           </button>
@@ -294,7 +312,9 @@ export default function ExperienceApp({
 
       {ready && s === 'lunchboxClosed' && !packed && (
         <div className="hud-foot">
-          <p className="hud-cue">{VERB} the lunchbox to unzip it</p>
+          <p className="hud-cue" data-tag="Lunch time!">
+            {VERB} the lunchbox to unzip it
+          </p>
           {seen && (
             <button className="hud-quiet" onClick={actions.skip}>
               Skip to the handheld
@@ -305,7 +325,9 @@ export default function ExperienceApp({
 
       {s === 'lunchboxOpen' && (
         <div className="hud-foot">
-          <p className="hud-cue">{VERB} the handheld to pick it up</p>
+          <p className="hud-cue" data-tag="Psst!">
+            {VERB} the handheld to pick it up
+          </p>
           <button className="hud-quiet" onClick={actions.close}>
             Zip it back up
           </button>
@@ -322,29 +344,27 @@ export default function ExperienceApp({
             ← Put it back
           </button>
           {off && missing && (
-            <p className="hud-hint">
+            <p className="hud-hint" data-tag="Uh oh">
               {VERB} the cartridge to slide it back in, then power on
             </p>
           )}
           {off && !missing && !flipped && (
-            <p className="hud-hint">
+            <p className="hud-hint" data-tag="Power on">
               {TOUCH
                 ? 'Tap the glowing switch on the top edge, or tap Power'
                 : 'Click the glowing switch on the top edge, click Power, or press P'}
             </p>
           )}
           {won && (
-            <p className="hud-hint is-win">
-              Juiced! Remix your tune, or put the handheld back to pack up.
+            <p className="hud-hint is-win" data-tag="Juiced!">
+              Round clear! Play on, or put the handheld back to pack up.
             </p>
           )}
           {showGoal && (
-            <p className="hud-hint">
-              Each note moves the drop to its row. Catch all three fruit in one
-              run, then{' '}
+            <p className="hud-hint" data-tag="How to play">
               {TOUCH
-                ? 'tap Start (the right small button).'
-                : 'press Start (Enter).'}
+                ? 'Tap Start to begin. In a round, use the D-pad to put Pip on each bubble’s row.'
+                : 'Press Start (Enter) to begin. In a round, move Pip up and down with the arrow keys so he’s on each bubble’s row when it reaches him.'}
             </p>
           )}
           <nav className="hud-bar" aria-label="Device">

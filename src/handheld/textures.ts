@@ -219,17 +219,20 @@ export function cartLabelTexture(): THREE.CanvasTexture {
     ctx.fillText('FRUITY', 75, 170)
 
     // title
-    ctx.font = `900 170px ${ROUND}`
+    ctx.fillStyle = '#2a1f44'
+    ctx.font = `900 46px ${ROUND}`
+    ctx.fillText("PIP'S", w / 2 - 300, 118)
+    ctx.font = `900 112px ${ROUND}`
     ctx.fillStyle = '#7a2d1b'
-    ctx.fillText('JUICED', w / 2 + 34, 236)
+    ctx.fillText('JUICE PARTY', w / 2 + 34, 228)
     ctx.fillStyle = '#ef5a3c'
-    ctx.fillText('JUICED', w / 2 + 24, 226)
-    ctx.lineWidth = 6
+    ctx.fillText('JUICE PARTY', w / 2 + 24, 218)
+    ctx.lineWidth = 5
     ctx.strokeStyle = '#2a1f44'
-    ctx.strokeText('JUICED', w / 2 + 24, 226)
+    ctx.strokeText('JUICE PARTY', w / 2 + 24, 218)
     ctx.fillStyle = '#2a1f44'
     ctx.font = `800 34px ${SANS}`
-    ctx.fillText('A MUSICAL FRUIT MACHINE', w / 2 + 24, 290)
+    ctx.fillText('BUBBLE RHYTHM ACTION', w / 2 + 24, 290)
 
     // round seal at right
     ctx.beginPath()
@@ -240,12 +243,12 @@ export function cartLabelTexture(): THREE.CanvasTexture {
     ctx.stroke()
     ctx.fillStyle = '#2a1f44'
     ctx.font = `800 18px ${SANS}`
-    ctx.fillText('100', w - 90, 226)
-    ctx.fillText('BPM', w - 90, 248)
+    ctx.fillText('2', w - 90, 226)
+    ctx.fillText('ROUNDS', w - 90, 248)
 
     ctx.textAlign = 'right'
     ctx.font = `700 26px ${SANS}`
-    ctx.fillText('JCD-SKY-USA', w - 40, 350)
+    ctx.fillText('JCD-PJP-USA', w - 40, 350)
   })
 }
 

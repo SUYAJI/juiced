@@ -5,7 +5,10 @@ declare global {
   interface Window {
     JUICED?: {
       getState: () => GameState
-      dispatch: (action: Action) => void
+      /** Song position as heard at a performance.now() time, in seconds. */
+      songTime?: (perf?: number) => number
+      /** Press a button; `at` is when it was pressed (performance.now()). */
+      dispatch: (action: Action, at?: number) => void
       togglePower?: () => void
       flip?: (value?: boolean) => void
       /** The live 160x144 game canvas (the LCD texture source). */
